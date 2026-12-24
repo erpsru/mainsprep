@@ -70,16 +70,21 @@ header{display:grid;grid-template-columns:1fr auto 1fr}#sosBtn{justify-self:end}
 #studyBtn svg{width:36px;height:36px;fill:none;stroke:var(--acc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #studyBtn.on{background:var(--acc);color:#fff}#studyBtn.on svg{stroke:#fff}
 @media(max-width:700px){header{grid-template-columns:1fr auto}#studyBtn{grid-row:2;grid-column:1/-1;justify-self:center}#sosBtn{grid-row:1;grid-column:2}}
+#edit{padding:2px 8px}footer{padding-bottom:80px}
+.dock{position:fixed;right:10px;bottom:10px;left:10px;display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;pointer-events:none}.dock>*{pointer-events:auto}.dock button{background:var(--solid);border-radius:99px;box-shadow:0 6px 18px rgba(0,0,0,.2)}#st:not(:empty){background:var(--solid);border-radius:99px;padding:6px 12px}
+#chat{position:fixed;right:10px;bottom:64px;width:min(340px,calc(100vw - 20px));background:var(--solid);z-index:6}#msgs{height:min(260px,40vh);overflow:auto}
+.m{padding:6px 12px;border-radius:16px;background:var(--bg);margin:4px 0;width:fit-content;max-width:85%;overflow-wrap:anywhere}.m.me{margin-left:auto;background:var(--acc);color:#fff}.m small{display:block;opacity:.8;font-size:11px}
+#bars{display:flex;gap:6px;height:220px;overflow-x:auto}.col{flex:1;min-width:22px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:11px}.col div{display:flex;align-items:flex-end;gap:2px;height:190px}.col i{width:8px;border-radius:4px 4px 0 0;background:#0a84ff}.col i+i{background:#ff9f0a}
 </style></head><body><div class="wrap">
 <header><div><div><span id="days"></span> <b>days left</b></div>
-<div class="mute"><span id="clock"></span> · CGL Mains <input type="date" id="exam" aria-label="Exam date"></div></div>
+<div class="mute"><span id="clock"></span> · <span id="who"></span> <button id="edit" title="Edit name and exam">✏️</button></div></div>
 <button data-t="study" id="studyBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6M12 9v5l3 2M18.5 6.5l1.5-1.5M12 6a8 8 0 100 16 8 8 0 000-16z"/></svg>Study Hr</button><button id="sosBtn" aria-label="Open urgent sticky notes">⚠ <span id="sosN"></span></button></header>
 <nav><button data-t="today">Daily tasks</button><button data-t="notes">Notepads</button><button data-t="files">PDFs and docs</button><button data-t="shots">Screenshots</button><button data-t="mocks">Mock tests</button></nav>
 <div id="msg" class="mute" role="status">Loading your data…</div>
 <main inert>
 <section id="today"><div class="box"><h2>Daily tasks</h2><div class="row"><input type="date" id="day" aria-label="Task date"><input id="task" class="grow" placeholder="What will you do today?"><button class="pri" id="addTask">Add task</button></div><div id="tasks"></div></div></section>
 <section id="notes"><div class="grid" id="pads"></div></section>
-<section id="study"><div class="box" style="text-align:center"><div class="mute">Studied today</div><div id="sw"></div><div id="br" class="mute" style="margin-bottom:10px"></div><button class="pri" id="go"></button> <button id="end">Finish for today</button></div>
+<section id="study"><div class="box" style="text-align:center"><div class="mute">Studied today</div><div id="sw"></div><div id="br" class="mute" style="margin-bottom:10px"></div><button class="pri" id="go"></button> <button id="end">Finish for today</button><div class="row" style="justify-content:center"><button id="graphBtn">📊 Graph</button><button id="showR">👀 Show rival</button></div><div id="rvbox" hidden></div></div>
 <div class="box" style="margin-top:16px"><div class="row"><button id="prev" aria-label="Previous month">‹</button><h2 class="grow" id="mon" style="text-align:center;margin:0"></h2><button id="next" aria-label="Next month">›</button></div><div class="cal" id="cal"></div><div id="sum" class="row"></div>
 <div class="mute">Green 8h or more · Yellow 5h to under 8h · Red under 5h. Tap a day to correct its hours.</div><div class="row" id="fix" hidden><b id="fixd"></b><input type="number" id="fixh" min="0" max="24" step="0.25" aria-label="Hours studied"> hours <button id="fixs">Save</button></div></div></section>
 <section id="files"><button class="pri" id="addDoc">Add PDF or doc</button><div class="grid" id="docs"></div></section>
@@ -100,8 +105,17 @@ header{display:grid;grid-template-columns:1fr auto 1fr}#sosBtn{justify-self:end}
 <button data-m="type">Type</button><button data-m="draw">Draw</button><button data-m="erase">Erase</button><span id="cols"></span><input type="color" id="col" aria-label="Custom colour"><input type="range" id="size" min="2" max="16" value="3" aria-label="Pen size">
 <button id="pst">Paste</button><button id="addImg">Add image</button><input type="file" id="imgf" accept="image/*" hidden><button id="undo">Undo drawing</button><button id="delpg">Delete page</button><button data-close>Close</button><span id="bmsg" class="mute"></span></div>
 <div id="scroll"><div id="board"><div id="els"></div><canvas id="ink" width="1600" height="1000"></canvas></div></div><button id="ctx" hidden>📋 Paste here</button></dialog>
+<dialog id="edlg"><h2>Edit</h2><label>Your name <input id="myName" maxlength="30"></label><label>Exam name <input id="examName" maxlength="40"></label><label>Exam date <input type="date" id="exam"></label><button class="pri" data-close>Done</button></dialog>
+<dialog id="gdlg"><div class="row"><h2 class="grow">Study and break</h2><button id="g7">7 days</button><button id="g30">30 days</button><button data-close>✕</button></div><div id="bars"></div><div class="mute">Blue: study · Orange: break</div><p id="gsum"></p></dialog>
+<dialog id="rdlg"><div class="row"><h2 class="grow">Rival</h2><button data-close>✕</button></div><p id="rstat"></p>
+<button class="pri" id="invite">Copy invite link</button><label>Your code <input id="mycode" readonly></label><label>Rival’s code <input id="codeIn" placeholder="sd-…"></label><button id="codeBtn">Connect</button> <button id="unpair">Remove rival</button>
+<label><input type="checkbox" id="share"> Share my study hours</label><label><input type="checkbox" id="auto"> Let my rival speak directly</label></dialog>
+<dialog id="ring"><p id="ringT"></p><button class="pri" id="yes"></button> <button id="no">Decline</button></dialog>
+<div id="chat" class="box" hidden><div class="row"><b class="grow" id="chatN"></b><button id="chatX">✕</button></div><div id="msgs"></div><div class="row"><input id="chatIn" class="grow" maxlength="2000" placeholder="Message"><button class="pri" id="chatSend">Send</button></div></div>
+<div class="dock"><span id="st" role="status"></span><button id="off" hidden>Hang up</button><button id="talk">🎤 Talk</button><button id="chatBtn">💬<span id="un"></span></button><button id="rvBtn">🤝 Rival</button></div><audio id="au" autoplay></audio>
 <dialog id="view"><button data-close>Close</button><img id="big" alt="Screenshot" style="width:100%"></dialog>
 
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=q=>document.querySelector(q),SUB=["Maths","Reasoning","GK","English"],MOCK=["Mains mock","English Madhyam","Maths sectional","CGL Pre 2026"];
 let items={},db=null,sel=0,kind="doc",pasted=null,drawn=false;
@@ -133,7 +147,7 @@ groups("#pics",SUB,"shot",(id,v)=>h("div",{},img(v.a),h("div",{className:"row"},
 groups("#tests",MOCK,"mock",(id,v)=>{const p=Math.round(v.got/v.mm*100),c=p>=70?"#16a34a":p>=50?"#eab308":"#d92d20";const ring=h("div",{className:"ring"},h("b",{textContent:p+"%"}));ring.style.background=`conic-gradient(${c} ${Math.max(0,p)}%,var(--line) 0)`;if(p<=0)ring.style.background=c;
 const info=h("div",{className:"grow"},h("b",{textContent:v.n||"Mock test"}),h("div",{textContent:v.got+" / "+v.mm}),h("div",{className:"mute",textContent:v.d}));if(v.a)info.append(open(v.a,"View screenshot"));return h("div",{className:"row"},ring,info,delBtn(id))});
 $("#sosN").textContent=list("page").filter(([,v])=>v.ink||v.els.length).length||"";
-studyView();$("#exam").value=items.exam?.d||"2027-02-06";tick()}
+extra();studyView();$("#exam").value=items.exam?.d||"2027-02-06";tick()}
 
 function tick(){const ms=Math.max(0,new Date(($("#exam").value||"2027-02-06")+"T00:00")-new Date()),p=n=>String(Math.floor(n)).padStart(2,"0");
 const midnight=new Date().setHours(0,0,0,0);$("#days").textContent=Math.max(0,Math.round((new Date(($("#exam").value||"2027-02-06")+"T00:00")-midnight)/864e5));
@@ -225,7 +239,67 @@ $("#go").onclick=()=>stop(items.timer?.s?"b":"s");$("#end").onclick=()=>stop();
 $("#prev").onclick=()=>{month--;studyView()};$("#next").onclick=()=>{month++;studyView()};
 $("#fixs").onclick=()=>{const v=$("#fixh").value;if(v!==""&&v>=0&&v<=24){put("study-"+pick,{...items["study-"+pick],k:"study",ms:v*36e5});$("#fix").hidden=true}};
 setInterval(()=>{if(items.timer?.s||items.timer?.b)clock()},1000);setInterval(()=>{if(items.timer?.s)studyView()},60000);
-let last="today";function route(t){tab=t;if(t!="study")last=t;document.querySelectorAll("[data-t]").forEach(b=>{const on=b.dataset.t==t;b.classList.toggle("on",on);$("#"+b.dataset.t).hidden=!on})}
+let last="today";let peer,conn,seen=0,out,mic,inc,ringT,unread=0,ac;const declined=new Set(),au=$("#au");
+const rv=()=>items.rival||{},saveR=()=>write("rival",items.rival),myName=()=>items.me?.name||"Me",status=t=>$("#st").textContent=t;
+const send=m=>{if(conn?.open)conn.send(m)},CODE=/^sd-[a-z0-9]{12}$/,clockTime=t=>new Date(t).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+function extra(){$("#who").textContent=myName()+" · "+(items.me?.exam||"CGL Mains");if(document.activeElement?.closest("#edlg")==null){$("#myName").value=items.me?.name||"";$("#examName").value=items.me?.exam||"CGL Mains"}drawChat();drawR()}
+function drawR(){const r=rv(),on=conn?.open&&Date.now()-seen<25000,l=r.last,name=r.name||"Rival";
+$("#mycode").value=r.me||"";$("#share").checked=!!r.share;$("#auto").checked=!!r.auto;$("#chatN").textContent=name+(on?" · online":" · offline");
+$("#rstat").textContent=!r.id?"No rival yet. Send your invite link or enter a code.":name+(on?" is online.":" is offline or has not accepted yet.");
+$("#rvbox").textContent=!r.id?"Add a rival first.":!l?"Nothing from "+name+" yet.":!l.share?name+" is not sharing study hours.":name+": studied "+hm(l.study)+" · break "+hm(l.brk)+" · "+(on?l.state:"last update "+clockTime(l.at))}
+function drawChat(){const m=list("chat").map(x=>x).sort((a,b)=>a[1].at-b[1].at);
+$("#msgs").replaceChildren(...m.map(([,v])=>h("div",{className:"m"+(v.mine?" me":"")},v.t,h("small",{textContent:clockTime(v.at)+(v.mine&&!v.sent?" · waiting":"")}))));$("#msgs").scrollTop=1e9;$("#un").textContent=unread?" "+unread:""}
+function beat(){if(!conn?.open)return;const sh=!!rv().share,t=items.timer;send({type:"stat",name:myName(),share:sh,study:sh?studied(today()):0,brk:sh?breaks(today()):0,state:!sh?"":t?.s?"Studying":t?.b?"On break":"Not studying"});
+for(const[id,v]of list("chat").reverse())if(v.mine&&!v.sent)send({type:"chat",id:id.slice(5),t:v.t,at:v.at})}
+function notify(t){try{if(Notification.permission=="granted")new Notification(t)}catch(e){}}
+function beep(){if(!ac)return;const o=ac.createOscillator();o.connect(ac.destination);o.frequency.value=880;o.start();o.stop(ac.currentTime+.5)}
+function ask(text,label,yes,no,kind=""){const d=$("#ring");if(d.open)d.close();d.dataset.kind=kind;$("#ringT").textContent=text;$("#yes").textContent=label;$("#yes").onclick=()=>{d.close();yes()};$("#no").onclick=()=>{d.close();no?.()};d.showModal()}
+function wire(c){c.on("open",()=>{if(c.peer==rv().id){conn=c;seen=Date.now();c.send({type:"hello",name:myName()});beat()}});c.on("data",m=>got(c,m));c.on("close",()=>{if(conn==c){conn=null;drawR()}})}
+function got(c,m){const r=rv(),name=String(m.name||"Rival").slice(0,30);
+if(c.peer!=r.id){if(m.type=="hello"&&!declined.has(c.peer)&&!$("#ring").open){notify(name+" wants to be your rival");beep();ask(name+" wants to be your rival.","Accept",()=>{pair(c.peer,name);conn=c;seen=Date.now();send({type:"hello",name:myName()});beat()},()=>{declined.add(c.peer);c.close()})}return}
+conn=c;seen=Date.now();
+if(m.type=="hello"){r.name=name;saveR();drawR()}
+if(m.type=="stat"){r.name=name;r.last={share:!!m.share,study:+m.study||0,brk:+m.brk||0,state:String(m.state),at:Date.now()};saveR();drawR()}
+if(m.type=="chat"){const id="chat-"+m.id;if(!items[id]){items[id]={k:"chat",t:String(m.t).slice(0,2000),at:+m.at,mine:false};write(id,items[id]);if($("#chat").hidden)unread++;notify(r.name+" sent a message");drawChat()}send({type:"ack",id:m.id})}
+if(m.type=="ack"){const id="chat-"+m.id,v=items[id];if(v&&!v.sent){v.sent=true;write(id,v);drawChat()}}
+if(m.type=="yes"){clearTimeout(ringT);status(r.name+" can hear you")}
+if(m.type=="no"&&out){hang();status(r.name+" declined or hung up")}
+if(m.type=="end"){closeIn();if($("#ring").dataset.kind=="call")$("#ring").close()}}
+function pair(id,name){Object.assign(items.rival,{id,name:name||"Rival",last:null});saveR();declined.delete(id);conn?.close();conn=null;if(peer?.open)wire(peer.connect(id,{reliable:true}));drawR()}
+function hang(){clearTimeout(ringT);out?.close();mic?.getTracks().forEach(t=>t.stop());out=mic=null;send({type:"end"});$("#talk").textContent="🎤 Talk";status("")}
+function closeIn(){inc?.close();inc=null;au.srcObject=null;$("#off").hidden=true;status(out?"Your mic is on":"")}
+function incoming(call){const r=rv();if(call.peer!=r.id)return call.close();
+const take=()=>{inc=call;call.on("stream",s=>{au.srcObject=s;au.play().catch(()=>ask("Tap to hear "+r.name,"Hear",()=>au.play()))});call.answer();send({type:"yes"});$("#off").hidden=false;status("🔊 Listening to "+r.name)};
+if(r.auto||out)take();else{notify(r.name+" wants to talk");beep();ask(r.name+" wants to talk.","Accept",take,()=>send({type:"no"}),"call")}}
+function connect(){peer=new Peer(rv().me);peer.on("open",()=>{if(rv().id)wire(peer.connect(rv().id,{reliable:true}))});peer.on("connection",wire);peer.on("call",incoming);
+peer.on("error",e=>{if(e.type=="unavailable-id")status("Keep the app open in one window only. Retrying…")})}
+function startRival(){if(!items.rival){items.rival={k:"rv",me:"sd-"+[...crypto.getRandomValues(new Uint8Array(12))].map(n=>(n%36).toString(36)).join(""),id:"",name:"Rival",auto:false,share:false};saveR()}
+drawR();if(!window.Peer)return status("Rival features need internet. Reload when online.");connect();
+const q=new URLSearchParams(location.search),code=q.get("rival"),n=(q.get("n")||"Rival").slice(0,30);
+if(code){if(CODE.test(code)&&code!=rv().me&&confirm("Add "+n+" as your rival?"))pair(code,n);try{history.replaceState(null,"",location.pathname)}catch(e){}}
+setInterval(()=>{if(peer.destroyed)return connect();if(peer.disconnected)return peer.reconnect();const id=rv().id;if(peer.open&&id&&(!conn?.open||Date.now()-seen>30000)){conn?.close();conn=null;wire(peer.connect(id,{reliable:true}))}beat();drawR()},8000)}
+document.addEventListener("pointerdown",()=>{ac=ac||new AudioContext();ac.resume()});
+const askNotify=()=>{if(window.Notification&&Notification.permission=="default")Notification.requestPermission()};
+$("#edit").onclick=()=>$("#edlg").showModal();
+$("#myName").onchange=$("#examName").onchange=()=>put("me",{k:"me",name:$("#myName").value.trim(),exam:$("#examName").value.trim()});
+$("#rvBtn").onclick=()=>{askNotify();drawR();$("#rdlg").showModal()};
+$("#invite").onclick=async e=>{const link=location.href.split(/[?#]/)[0]+"?rival="+rv().me+"&n="+encodeURIComponent(myName());try{await navigator.clipboard.writeText(link);e.target.textContent="Copied. Send it to your rival."}catch(x){prompt("Copy this link",link)}};
+$("#codeBtn").onclick=()=>{const v=$("#codeIn").value.trim();if(CODE.test(v)&&v!=rv().me){pair(v);$("#codeIn").value=""}else $("#rstat").textContent="That code is not valid."};
+$("#unpair").onclick=()=>{Object.assign(items.rival,{id:"",name:"Rival",last:null});saveR();conn?.close();conn=null;hang();closeIn();drawR()};
+$("#share").onchange=e=>{rv().share=e.target.checked;saveR();beat()};$("#auto").onchange=e=>{rv().auto=e.target.checked;saveR()};
+$("#showR").onclick=()=>{$("#rvbox").hidden=!$("#rvbox").hidden;drawR()};
+$("#chatBtn").onclick=()=>{askNotify();unread=0;$("#chat").hidden=!$("#chat").hidden;drawChat()};$("#chatX").onclick=()=>$("#chat").hidden=true;
+const say1=()=>{const t=$("#chatIn").value.trim();if(!t)return;if(!rv().id){$("#chatIn").placeholder="Add a rival first";return}$("#chatIn").value="";const id="chat-"+uid();items[id]={k:"chat",t,at:Date.now(),mine:true,sent:false};write(id,items[id]);drawChat();beat()};
+$("#chatSend").onclick=say1;$("#chatIn").onkeydown=e=>{if(e.key=="Enter")say1()};
+$("#talk").onclick=async()=>{if(out)return hang();if(!conn?.open)return status("Your rival is offline.");
+try{mic=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return status("Allow the microphone to talk.")}
+out=peer.call(rv().id,mic);$("#talk").textContent="⏹ Stop mic";status("Calling "+rv().name+"…");ringT=setTimeout(()=>{hang();status("No answer")},30000)};
+$("#off").onclick=()=>{send({type:"no"});closeIn()};
+function graph(n){let a=0,b=0;const d=[...Array(n)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-n+1+i);const k=ymd(x);return[x.getDate(),studied(k),breaks(k)]}),max=Math.max(36e5,...d.map(x=>Math.max(x[1],x[2])));
+$("#bars").replaceChildren(...d.map(([day,s,br])=>{a+=s;b+=br;const bar=v=>{const i=h("i",{title:hm(v)});i.style.height=v/max*100+"%";return i};return h("div",{className:"col",title:"Study "+hm(s)+", break "+hm(br)},h("div",{},bar(s),bar(br)),String(day))}));
+$("#gsum").textContent="Study "+hm(a)+" · Break "+hm(b)+" · Daily average "+hm(a/n)}
+$("#graphBtn").onclick=()=>{$("#gdlg").showModal();graph(7)};$("#g7").onclick=()=>graph(7);$("#g30").onclick=()=>graph(30);
+function route(t){tab=t;if(t!="study")last=t;document.querySelectorAll("[data-t]").forEach(b=>{const on=b.dataset.t==t;b.classList.toggle("on",on);$("#"+b.dataset.t).hidden=!on})}
 document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>route(b.dataset.t=="study"&&tab=="study"?last:b.dataset.t));route("today");render();setInterval(tick,1000);
 
 const ready=t=>{$("main").inert=false;say(t||"")};
@@ -235,6 +309,6 @@ h("a",{href:URL.createObjectURL(new Blob([JSON.stringify(out)],{type:"applicatio
 $("#restore").onchange=async e=>{try{for(const[id,v]of Object.entries(JSON.parse(await e.target.files[0].text()))){if(v.a?.startsWith("data:"))v.a=await(await fetch(v.a)).blob();put(id,v)}say("Backup restored.")}catch(x){say("That file could not be restored.")}e.target.value=""};
 const off=()=>ready("Saving does not work in this view. Open the file in Chrome.");
 try{const r=indexedDB.open("study-desk",1);r.onupgradeneeded=()=>r.result.createObjectStore("i");r.onerror=off;
-r.onsuccess=()=>{db=r.result;const o=db.transaction("i").objectStore("i"),k=o.getAllKeys(),v=o.getAll();v.onsuccess=()=>{k.result.forEach((id,n)=>items[id]=v.result[n]);ready();render()}};
+r.onsuccess=()=>{db=r.result;const o=db.transaction("i").objectStore("i"),k=o.getAllKeys(),v=o.getAll();v.onsuccess=()=>{k.result.forEach((id,n)=>items[id]=v.result[n]);ready();render();startRival()}};
 navigator.storage?.persist?.()}catch(x){off()}
 </script></body></html>
