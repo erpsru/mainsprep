@@ -401,4 +401,70 @@ const off=()=>ready("Saving does not work in this view. Open the file in Chrome.
 try{const r=indexedDB.open("study-desk",1);r.onupgradeneeded=()=>r.result.createObjectStore("i");r.onerror=off;
 r.onsuccess=()=>{db=r.result;const o=db.transaction("i").objectStore("i"),k=o.getAllKeys(),v=o.getAll();v.onsuccess=()=>{k.result.forEach((id,n)=>items[id]=v.result[n]);ready();guard();render();startRival()}};
 navigator.storage?.persist?.()}catch(x){off()}
-</script></body></html>
+</script><!-- ADD-ON START: paste this whole file just above </body> -->
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script>
+// PASTE YOUR FIREBASE CONFIG HERE
+const FIREBASE={apiKey:"AIzaSyBiGzaSKPUEQr-WUMS4DPnDlCT_Ki2XJ08",authDomain:"study-9a6f7.firebaseapp.com",projectId:"study-9a6f7",appId:"1:834261366846:web:0fc20a1140da71c81fb96f"};
+(()=>{
+const _write=write,_render=render,_got=got,_sendPic=sendPic,_start=startRival;
+let started=!!peer,user=null,col=null,ft,reg=true;
+
+/* phone timer: keeps counting up to 4 hours with the screen off */
+guard=function(){const t=items.timer,now=Date.now();if(!t?.s&&!t?.b)return;const ph=matchMedia("(pointer:coarse)").matches,lim=ph?144e5:18e4;
+if(t.hb&&now-t.hb>lim){stop(null,ph?t.hb+lim:t.hb);status("Timer stopped: the app was closed or asleep.")}else if(!t.hb||now-t.hb>5000){t.hb=now;_write("timer",t)}};
+
+/* sync: typed text only */
+const SYNC=["task","pad","doc","mock","study","cfg","theme","names","me","page"];
+const dirty=new Set(JSON.parse(localStorage.getItem("dirty")||"[]"));
+const keep=()=>localStorage.setItem("dirty",JSON.stringify([...dirty]));
+const syncable=id=>items[id]?SYNC.includes(items[id].k):!/^(chat-|timer$|rival$)/.test(id);
+function mark(id){if(!syncable(id))return;dirty.add(id);keep();clearTimeout(ft);ft=setTimeout(flush,800)}
+write=(id,data)=>{_write(id,data);mark(id)};
+function out(v){const o=JSON.parse(JSON.stringify({...v,a:undefined,pic:undefined,ink:undefined}));if(o.els)o.els=o.els.filter(e=>!e.src);return o}
+function flush(){if(!col)return;for(const id of dirty){const v=items[id];(v?col.doc(id).set(out(v)):col.doc(id).delete()).catch(()=>say("Online save failed. Check your Firestore rules."));dirty.delete(id)}keep()}
+function take(id,d){const old=items[id],v={...d};if(old?.a){v.a=old.a;v.fn=old.fn}if(old?.pic)v.pic=old.pic;if(v.k=="page"){v.ink=old?.ink||"";v.els=[...(v.els||[]),...(old?.els||[]).filter(e=>e.src)]}items[id]=v;_write(id,v)}
+startRival=()=>{};
+function begin(){if(!started){started=true;_start()}}
+function listen(){const first=!localStorage.getItem("owner");let linked=false;
+col.onSnapshot({includeMetadataChanges:true},snap=>{
+if(!linked&&first){if(snap.metadata.fromCache)return say("Connecting…");const ids=new Set(snap.docs.map(d=>d.id));ids.forEach(i=>dirty.delete(i));for(const id in items)if(syncable(id)&&!ids.has(id))dirty.add(id);localStorage.setItem("owner",user.uid)}
+const ch=linked?snap.docChanges():snap.docs.map(doc=>({doc,type:"added"}));linked=true;
+for(const c of ch){const id=c.doc.id;if(dirty.has(id)||c.doc.metadata.hasPendingWrites)continue;if(c.type=="removed"){delete items[id];_write(id)}else take(id,c.doc.data())}
+say("");flush();render();if($("#sos").open&&items[pid]&&!document.activeElement?.closest("#els")&&ch.some(c=>c.doc.id==pid&&!c.doc.metadata.hasPendingWrites))show(pid);begin()},()=>{say("Sync failed. Check your Firestore rules.");begin()})}
+
+/* custom themes (glass design stays) */
+const getT=v=>String(v).startsWith("c:")?items.themes?.list?.[v.slice(2)]:null;
+function clean(t){if(!t||!/^[\w ]{1,24}$/.test(t.name))return null;const o={name:t.name,dark:!!t.dark};for(const k of["text","muted","accent","onAccent","background"]){const v=String(t[k]||"");if(/url|[;{}<]/i.test(v)||!CSS.supports(k=="background"?"background":"color",v))return null;o[k]=v}return o}
+function addThemes(list){const all={...items.themes?.list};let n=0;for(const x of Object.values(list||{})){const t=clean(x);if(t&&JSON.stringify(all[t.name])!=JSON.stringify(t)){all[t.name]=t;n++}}if(n)put("themes",{k:"cfg",list:all})}
+const css=h("style");document.head.append(css);
+$("#tdlg [data-close]").before(h("div",{className:"row",id:"myT"}),h("label",{},"Add your theme (paste code)",h("textarea",{id:"tcode",rows:9,spellcheck:false})),h("button",{className:"pri",id:"tadd",textContent:"Add Theme"}),h("p",{className:"mute",id:"terr"}));
+function applyTheme(){Object.keys(items.themes?.list||{}).forEach(n=>THEMES.includes("c:"+n)||THEMES.push("c:"+n));
+const v=items.theme?.v||"web",t=getT(v),w=a=>`rgba(255,255,255,${a})`;document.documentElement.dataset.th=t?"custom":v.startsWith("c:")?"web":v;
+css.textContent=t?`:root[data-th=custom]{--ink:${t.text};--mute:${t.muted};--acc:${t.accent};--on:${t.onAccent};--card:${w(t.dark?.07:.5)};--line:${w(t.dark?.16:.75)};--edge:${t.dark?w(.22):"rgba(0,0,0,.18)"};--field:${t.dark?"rgba(0,0,0,.35)":w(.7)};--solid:${t.dark?"#1c1c26":"#fff"};--bg:${t.dark?"#0d0f1a":"#eef1f8"};color-scheme:${t.dark?"dark":"light"}}:root[data-th=custom] body{background:${t.background} fixed}:root[data-th=custom] body::before{background:none}:root[data-th=custom] .spd{display:none}`:"";
+$("#myT").replaceChildren(...Object.keys(items.themes?.list||{}).map(n=>h("button",{textContent:n,onclick(){const at=Date.now();put("theme",{k:"theme",v:"c:"+n,at});sendPic();$("#tdlg").close()}})))}
+render=()=>{_render();applyTheme()};
+sendPic=()=>{if(items.themes)send({type:"themes",list:items.themes.list});_sendPic()};
+got=(c,m)=>{_got(c,m);if(m.type=="themes"&&c.peer==PID(rv().id))addThemes(m.list)};
+$("#tcode").placeholder='{\n "name": "Ocean",\n "dark": true,\n "text": "#eaf6ff",\n "muted": "#9fc0d8",\n "accent": "#4fd1ff",\n "onAccent": "#00202e",\n "background": "linear-gradient(160deg,#0b3a5b,#02101c)"\n}';
+$("#tadd").onclick=()=>{let t;try{t=clean(JSON.parse($("#tcode").value))}catch(e){}if(!t)return $("#terr").textContent="That code is not valid. Follow the format in the empty box.";addThemes({x:t});put("theme",{k:"theme",v:"c:"+t.name,at:Date.now()});sendPic();$("#tcode").value=$("#terr").textContent="";$("#tdlg").close()};
+
+/* register and login */
+const dlg=h("dialog",{id:"ldlg"});dlg.innerHTML='<h2 id="lH">Register Yourself</h2><label>Username <input id="lU" maxlength="20" autocomplete="username"></label><label>Password <input id="lP" type="password"></label><p class="mute" id="lErr"></p><div class="row"><button class="pri" id="lGo">Register</button><button id="lSw">Already registered? Login</button></div>';document.body.append(dlg);
+const err=t=>$("#lErr").textContent=t;
+function boot(){if(!window.firebase||FIREBASE.apiKey=="PASTE"){say(window.firebase?"Paste your Firebase config to turn on login.":"Offline: changes will sync next time.");return begin()}
+firebase.initializeApp(FIREBASE);const auth=firebase.auth(),fs=firebase.firestore();fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+auth.onAuthStateChanged(u=>{if(!u){if(!dlg.open)dlg.showModal();return}const own=localStorage.getItem("owner");if(own&&own!=u.uid){err("This browser holds another account's data. Log in with that account.");auth.signOut();return}
+user=u;if(dlg.open)dlg.close();col=fs.collection("users").doc(u.uid).collection("items");listen()});
+dlg.oncancel=e=>e.preventDefault();dlg.onclose=()=>{if(!auth.currentUser)dlg.showModal()};
+$("#lSw").onclick=()=>{reg=!reg;err("");$("#lH").textContent=reg?"Register Yourself":"Login";$("#lGo").textContent=reg?"Register":"Login";$("#lSw").textContent=reg?"Already registered? Login":"New here? Register"};
+$("#lGo").onclick=async()=>{const n=$("#lU").value.trim().toLowerCase(),p=$("#lP").value;if(!/^[a-z0-9_]{3,20}$/.test(n))return err("Username: 3 to 20 letters, numbers or _");if(p.length<6)return err("Password needs at least 6 characters.");err("Please wait…");
+try{await auth[reg?"createUserWithEmailAndPassword":"signInWithEmailAndPassword"](n+"@cgldesk.app",p);err("")}catch(e){err(e.code=="auth/email-already-in-use"?"That username is taken. Try Login.":e.code=="auth/network-request-failed"?"No internet connection.":reg?"Could not register: "+e.code:"Wrong username or password.")}};
+$("#edlg").append(h("button",{textContent:"Log Out",async onclick(){flush();await auth.signOut();location.reload()}}))}
+$("footer .mute").textContent="Text is saved online after login. Files and screenshots stay on this device.";
+const wait=setInterval(()=>{if(db&&!$("main").inert){clearInterval(wait);render();boot()}},100);
+})();
+</script>
+<!-- ADD-ON END --></body></html>
