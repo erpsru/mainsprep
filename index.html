@@ -90,6 +90,19 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .big{font-size:clamp(24px,7vw,56px);font-weight:700;font-variant-numeric:tabular-nums}
 .av{width:42px;height:42px;border-radius:50%;padding:0;border:0;display:inline-grid;place-items:center;background:var(--acc);font-weight:700}
 .vsm{align-self:center;font-size:13px;font-weight:700;color:var(--mute);border:1px solid var(--edge);border-radius:99px;padding:6px 10px}
+
+:root{--card:rgba(255,255,255,.55);--line:rgba(255,255,255,.8)}
+@media(prefers-color-scheme:dark){:root{--card:rgba(32,36,48,.5);--line:rgba(255,255,255,.11)}}
+body{background:radial-gradient(at 8% 0%,rgba(59,99,184,.28),transparent 50%),radial-gradient(at 95% 30%,rgba(111,90,168,.22),transparent 45%),radial-gradient(at 40% 100%,rgba(47,125,93,.2),transparent 50%),var(--bg)}
+header,.box,nav,dialog{backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);box-shadow:0 8px 28px rgba(20,30,60,.11),inset 0 1px 0 var(--line);border-radius:20px}
+#chat{background:var(--card)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin-top:14px;align-items:start}.two>.box{margin:0!important}
+.two .cal{gap:3px}.two .cal .day{min-height:36px;padding:2px 0;font-size:10px;border-radius:8px}.two .day div+div{display:none}
+.col{min-width:0;font-size:9px}.col i{width:6px}#bars{gap:2px}
+.vs.solo{grid-template-columns:1fr}.vs.solo>:not(:first-child){display:none}.off .big{opacity:.4}
+.vs.in>.side{animation:inl .8s cubic-bezier(.2,.8,.2,1) both}.vs.in>.side:last-child{animation-name:inr}.vs.in>.vsm{animation:pop .5s .4s both}
+@keyframes inl{from{opacity:0;transform:translateX(-70px) scale(.9)}}@keyframes inr{from{opacity:0;transform:translateX(70px) scale(.9)}}@keyframes pop{from{opacity:0;transform:scale(2.6)}}
+#vol{width:100px;padding:0}#mst:not(:empty){background:var(--solid);color:#c92a22;border-radius:10px;padding:6px 10px;font-weight:600}
 </style></head><body><div class="wrap">
 <header><div><div><span id="days"></span> <b>days left</b></div>
 <div class="mute"><span id="clock"></span> · <span id="who"></span> <button id="edit" title="Edit name and exam">✏️</button></div></div>
@@ -101,8 +114,8 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <section id="notes"><div class="grid" id="pads"></div></section>
 <section id="study"><div class="box vs"><div class="side"><span class="av" id="meA"></span><b id="meN"></b><div id="sw" class="big"></div><div id="br" class="mute"></div><p><button class="pri" id="go"></button></p></div><span class="vsm">VS</span>
 <div class="side"><button class="av" id="avR" aria-label="Rival’s month"></button><b id="rvN"></b><div id="rsw" class="big"></div><div id="rbr" class="mute"></div><p class="mute" id="rstate"></p></div></div>
-<div class="row" style="justify-content:center"><button id="graphBtn">Study graph</button></div><div class="box" style="margin-top:16px"><div class="row"><button id="prev" aria-label="Previous month">‹</button><h2 class="grow" id="mon" style="text-align:center;margin:0"></h2><button id="next" aria-label="Next month">›</button></div><div class="cal" id="cal"></div><div id="sum" class="row"></div>
-<div class="mute">Green 8h or more · Yellow 5h to under 8h · Red under 5h. Tap a day to correct its hours.</div><div class="row" id="fix" hidden><b id="fixd"></b><input type="number" id="fixh" min="0" max="24" step="0.25" aria-label="Hours studied"> hours <button id="fixs">Save</button></div></div></section>
+<div class="two"><div class="box" style="margin-top:16px"><div class="row"><button id="prev" aria-label="Previous month">‹</button><h2 class="grow" id="mon" style="text-align:center;margin:0"></h2><button id="next" aria-label="Next month">›</button></div><div class="cal" id="cal"></div><div id="sum" class="row"></div>
+<div class="mute">Green 8h or more · Yellow 5h to under 8h · Red under 5h. Tap a day to correct its hours.</div><div class="row" id="fix" hidden><b id="fixd"></b><input type="number" id="fixh" min="0" max="24" step="0.25" aria-label="Hours studied"> hours <button id="fixs">Save</button></div></div><div class="box"><div class="row"><h2 class="grow">Study graph</h2><button id="g7">7 days</button><button id="g30">30 days</button></div><div id="bars"></div><div class="mute">Blue: study · Orange: break</div><p id="gsum"></p></div></div></section>
 <section id="files"><button class="pri" id="addDoc">Add PDF or doc</button><div class="grid" id="docs"></div></section>
 <section id="shots"><div class="mute">Tap a subject, then paste (Ctrl+V) or use Upload.</div><div class="grid" id="pics"></div></section>
 <section id="mocks"><button class="pri" id="addMock">Add mock test</button> <span class="mute">Green 70%+, yellow 50–69%, red below 50%</span><div class="grid" id="tests"></div></section>
@@ -122,14 +135,13 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <button id="pst">Paste</button><button id="addImg">Add image</button><input type="file" id="imgf" accept="image/*" hidden><button id="undo">Undo drawing</button><button id="delpg">Delete page</button><button data-close>Close</button><span id="bmsg" class="mute"></span></div>
 <div id="scroll"><div id="board"><div id="els"></div><canvas id="ink" width="1600" height="1000"></canvas></div></div><button id="ctx" hidden>Paste here</button></dialog>
 <dialog id="edlg"><h2>Edit</h2><label>Your name <input id="myName" maxlength="30"></label><label>Exam name <input id="examName" maxlength="40"></label><label>Exam date <input type="date" id="exam"></label><button class="pri" data-close>Done</button></dialog>
-<dialog id="gdlg"><div class="row"><h2 class="grow">Study and break</h2><button id="g7">7 days</button><button id="g30">30 days</button><button data-close>✕</button></div><div id="bars"></div><div class="mute">Blue: study · Orange: break</div><p id="gsum"></p></dialog>
 <dialog id="rdlg"><div class="row"><h2 class="grow">Room</h2><button data-close>Close</button></div><p id="rstat"></p><button class="pri" id="invite">Copy invite link</button>
-<label>Your room ID <input id="mycode" readonly></label><label>Join a room ID <input id="codeIn" placeholder="sd-…"></label><button id="codeBtn">Join</button> <button id="unpair">Remove rival</button><label><input type="checkbox" id="auto"> Let my rival speak directly</label></dialog>
-<dialog id="wdlg"><h2>Welcome</h2><label>Your name <input id="wName" maxlength="30"></label><label id="wRoomL">Room ID (from your rival) <input id="wRoom" placeholder="sd-…"></label><div class="row"><button class="pri" id="wJoin">Join room</button><button id="wSkip">Continue without room ID</button></div><p class="mute" id="wErr"></p></dialog>
+<label>Your room ID <input id="mycode" readonly></label><label>Join a room ID <input id="codeIn" placeholder="4 letters" maxlength="4"></label><button id="codeBtn">Join</button> <button id="unpair">Remove rival</button><label><input type="checkbox" id="auto"> Let my rival speak directly</label></dialog>
+<dialog id="wdlg"><h2>Welcome</h2><label>Your name <input id="wName" maxlength="30"></label><label id="wRoomL">Room ID (from your rival) <input id="wRoom" placeholder="4 letters" maxlength="4"></label><div class="row"><button class="pri" id="wJoin">Join room</button><button id="wSkip">Continue without room ID</button></div><p class="mute" id="wErr"></p></dialog>
 <dialog id="pdlg"><div class="row"><button id="pPrev">‹</button><h2 class="grow" id="pT" style="text-align:center;margin:0"></h2><button id="pNext">›</button><button data-close>Close</button></div><div class="cal" id="pCal"></div><p id="pSum"></p></dialog>
 <dialog id="ring"><p id="ringT"></p><button class="pri" id="yes"></button> <button id="no">Decline</button></dialog>
-<div id="chat" class="box" hidden><div class="row"><b class="grow" id="chatN"></b><button id="chatX">✕</button></div><div id="msgs"></div><div class="row"><input id="chatIn" class="grow" maxlength="2000" placeholder="Message"><button class="pri" id="chatSend">Send</button></div></div>
-<div class="dock"><span id="st" role="status"></span><button id="micb" hidden></button><button id="talk"></button><button id="chatBtn"></button><button id="rvBtn"></button></div><audio id="au" autoplay></audio>
+<div id="chat" class="box" hidden><div class="row"><b class="grow" id="chatN"></b><button id="snd"></button><button id="ntf"></button><button id="chatX">✕</button></div><div id="msgs"></div><div class="row"><input id="chatIn" class="grow" maxlength="2000" placeholder="Message"><button class="pri" id="chatSend">Send</button></div></div>
+<div class="dock"><span id="st" role="status"></span><span id="mst"></span><input type="range" id="vol" min="0" max="1" step="0.05" value="1" aria-label="Call volume" hidden><button id="micb" hidden></button><button id="talk"></button><button id="chatBtn"></button><button id="rvBtn"></button></div><audio id="au" autoplay></audio>
 <dialog id="view"><button data-close>Close</button><img id="big" alt="Screenshot" style="width:100%"></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -237,7 +249,7 @@ function split(a,b){const o={};while(a<b){const e=Math.min(b,new Date(a).setHour
 const studied=d=>(items["study-"+d]?.ms||0)+(items.timer?.s?split(items.timer.s,Date.now())[d]||0:0);
 const hm=ms=>{const m=Math.floor(ms/6e4);return Math.floor(m/60)+"h "+two(m%60)+"m"};
 const hms=t=>two(t/36e5)+":"+two(t/6e4%60)+":"+two(t/1e3%60);
-const brkNow=()=>{const b=items.timer?.b;return b?Math.min(Date.now(),new Date(b).setHours(24,0,0,0))-b:0};
+const brkNow=(t=Date.now())=>{const b=items.timer?.b;return b?Math.min(t,new Date(b).setHours(24,0,0,0))-b:0};
 const breaks=d=>(items["study-"+d]?.br||0)+(items.timer?.b&&ymd(new Date(items.timer.b))==d?brkNow():0);
 function clock(){const{s,b}=items.timer||{},on=!!b&&ymd(new Date(b))==today();$("#sw").textContent=hms(studied(today()));
 $("#br").textContent=(on?"On break now: "+hms(brkNow())+" · ":"")+"Total break today: "+hms(breaks(today()));
@@ -249,31 +261,33 @@ const start=Object.keys(items).filter(k=>k.startsWith("study-")).map(k=>k.slice(
 for(let i=1;i<=len;i++){const d=ymd(new Date(first.getFullYear(),first.getMonth(),i)),ms=studied(d),hr=ms/36e5;total+=ms;rest+=breaks(d);if(ms){days++;if(hr>=8)green++}
 const c=hr>=8?"g":hr>=5?"y":ms||(start&&d>=start&&d<today())?"r":"";
 cells.push(h("button",{className:"day "+c,disabled:d>today(),onclick(){pick=d;$("#fix").hidden=false;$("#fixd").textContent=d;$("#fixh").value=+((items["study-"+d]?.ms||0)/36e5).toFixed(2)}},h("b",{textContent:i}),h("div",{textContent:ms?hm(ms):"–"}),breaks(d)?h("div",{textContent:"Break "+hm(breaks(d))}):""))}
-$("#cal").replaceChildren(...cells);$("#sum").textContent="Month total: "+hm(total)+" · Breaks: "+hm(rest)+" · Days studied: "+days+" · Green days: "+green}
+$("#cal").replaceChildren(...cells);graph(gn||7);$("#sum").textContent="Month total: "+hm(total)+" · Breaks: "+hm(rest)+" · Days studied: "+days+" · Green days: "+green}
 const add=(d,f,ms)=>{const id="study-"+d;items[id]={k:"study",ms:0,...items[id]};items[id][f]=(items[id][f]||0)+ms;write(id,items[id])};
-function stop(next){const{s,b}=items.timer||{};if(s)for(const[d,ms]of Object.entries(split(s,Date.now())))add(d,"ms",ms);if(b)add(ymd(new Date(b)),"br",brkNow());put("timer",{k:"timer",s:next=="s"?Date.now():null,b:next=="b"?Date.now():null});beat()}
+function stop(next,end=Date.now()){const{s,b}=items.timer||{};if(s)for(const[d,ms]of Object.entries(split(s,end)))add(d,"ms",ms);if(b)add(ymd(new Date(b)),"br",brkNow(end));put("timer",{k:"timer",s:next=="s"?Date.now():null,b:next=="b"?Date.now():null,hb:Date.now()});beat()}
+function guard(){const t=items.timer,now=Date.now();if(!t?.s&&!t?.b)return;if(t.hb&&now-t.hb>18e4){stop(null,t.hb);status("Timer stopped: the app was closed or asleep.")}else if(!t.hb||now-t.hb>5000){t.hb=now;write("timer",t)}}
 $("#go").onclick=()=>stop(items.timer?.s?"b":"s");
 $("#prev").onclick=()=>{month--;studyView()};$("#next").onclick=()=>{month++;studyView()};
 $("#fixs").onclick=()=>{const v=$("#fixh").value;if(v!==""&&v>=0&&v<=24){put("study-"+pick,{...items["study-"+pick],k:"study",ms:v*36e5});$("#fix").hidden=true}};
-setInterval(()=>{if(items.timer?.s||items.timer?.b)clock()},1000);setInterval(()=>{if(items.timer?.s)studyView()},60000);
+setInterval(()=>{guard();clock()},1000);setInterval(()=>{if(items.timer?.s)studyView()},60000);
 let last="today";let peer,conn,seen=0,call,mic,live=false,ringT,ac,unread=0,pm=0,viaLink=false;const au=$("#au");
 const rv=()=>items.rival||{},saveR=()=>write("rival",items.rival),myName=()=>items.me?.name||"Me",status=t=>$("#st").textContent=t;
-const send=m=>{if(conn?.open)conn.send(m)},CODE=/^sd-[a-z0-9]{12}$/,online=()=>!!conn?.open&&Date.now()-seen<25000;
+const send=m=>{if(conn?.open)conn.send(m)},CODE=/^[A-Z]{4}$/,PID=c=>"cglsd-"+c,online=()=>!!conn?.open&&Date.now()-seen<25000;
 const clockTime=t=>new Date(t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
-const newId=()=>"sd-"+[...crypto.getRandomValues(new Uint8Array(12))].map(n=>(n%36).toString(36)).join("");
+const newId=()=>[...crypto.getRandomValues(new Uint8Array(4))].map(n=>"ABCDEFGHJKMNPQRSTUVWXYZ"[n%23]).join("");
 const PATH={edit:"M4 20l1-5L16 4l4 4L9 19z",phone:"M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z",end:"M6 6l12 12M18 6L6 18",mic:"M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM5 11a7 7 0 0014 0M12 18v3",chat:"M4 5h16v11H9l-5 4z",users:"M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 4a4 4 0 010 7M18 14a7 7 0 014 7"};
 PATH.micoff=PATH.mic+"M3 3l18 18";
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATH[n]}"/></svg>`;
-function ui(){$("#talk").innerHTML=ic(call?"end":"phone")+(call?"End":"Talk");$("#micb").hidden=!call;$("#micb").innerHTML=ic(live?"mic":"micoff")+(live?"Mic on":"Mic off");$("#chatBtn").innerHTML=ic("chat")+"Chat"+(unread?" ("+unread+")":"")}
+function ui(){$("#talk").innerHTML=ic(call?"end":"phone")+(call?"End":"Talk");$("#micb").hidden=!call;$("#micb").innerHTML=ic(live?"mic":"micoff")+(live?"Mic on":"Muted");$("#vol").hidden=!call;$("#mst").textContent=call?[live?"":"Your mic is muted",hisLive?"":rv().name+"’s mic is muted"].filter(Boolean).join(" · "):"";$("#chatBtn").innerHTML=ic("chat")+"Chat"+(unread?" ("+unread+")":"")}
 $("#edit").innerHTML=ic("edit");$("#rvBtn").innerHTML=ic("users")+"Room";ui();
-function theirs(){const l=rv().last;if(!l)return null;if(ymd(new Date(l.at))!=today())return{s:0,b:0,state:""};const gone=Date.now()-l.at;return{s:l.study+(l.state=="Studying"?gone:0),b:l.brk+(l.state=="On break"?gone:0),state:l.state}}
+function theirs(){const l=rv().last;if(!l)return null;if(ymd(new Date(l.at))!=today())return{s:0,b:0,state:""};const gone=online()?Date.now()-l.at:0;return{s:l.study+(l.state=="Studying"?gone:0),b:l.brk+(l.state=="On break"?gone:0),state:l.state}}
 function extra(){$("#who").textContent=myName()+" · "+(items.me?.exam||"CGL Mains");if(!document.activeElement?.closest("#edlg")){$("#myName").value=items.me?.name||"";$("#examName").value=items.me?.exam||"CGL Mains"}drawR();drawChat()}
 function drawR(){const r=rv(),t=theirs(),on=online(),name=r.id?r.name||"Rival":"No rival yet";
 $("#meN").textContent=myName();$("#meA").textContent=myName()[0].toUpperCase();$("#rvN").textContent=name;$("#avR").textContent=r.id?name[0].toUpperCase():"+";
 $("#rsw").textContent=hms(t?.s||0);$("#rbr").textContent="Total break today: "+hms(t?.b||0);
-$("#rstate").textContent=!r.id?"Tap + to invite":on?t?.state||"Online":t?.state=="Studying"?"Offline · estimated time":"Offline";
+$("#rstate").textContent=on?(t?.state||"Online")+(call&&!hisLive?" · mic muted":""):"● Offline";
+const vs=$(".vs");vs.classList.toggle("solo",!r.id);$("#rsw").parentNode.classList.toggle("off",!on);if(on&&!was){was=true;route("study");vs.classList.remove("in");void vs.offsetWidth;vs.classList.add("in")}was=on;
 $("#mycode").value=r.me||"";$("#auto").checked=!!r.auto;$("#chatN").textContent=name+(on?" · online":" · offline");$("#rstat").textContent=r.id?name+(on?" is online.":" is offline."):"Send the invite link to your rival."}
-function drawChat(){const m=list("chat").sort((a,b)=>a[1].at-b[1].at);$("#msgs").replaceChildren(...m.map(([,v])=>h("div",{className:"m"+(v.mine?" me":"")},v.t,h("small",{textContent:clockTime(v.at)+(v.mine&&!v.sent?" · waiting":"")}))));$("#msgs").scrollTop=1e9}
+function drawChat(){$("#snd").textContent=rv().snd===false?"Sound off":"Sound on";$("#ntf").textContent=rv().ntf===false?"Alerts off":"Alerts on";const m=list("chat").sort((a,b)=>a[1].at-b[1].at);$("#msgs").replaceChildren(...m.map(([,v])=>h("div",{className:"m"+(v.mine?" me":"")},v.t,h("small",{textContent:clockTime(v.at)+(v.mine&&!v.sent?" · waiting":"")}))));$("#msgs").scrollTop=1e9}
 function expire(){let gone=false;for(const[id,v]of list("chat")){const d=v.d0||(!v.mine||v.sent?v.at:0);if(d&&Date.now()-d>36e5){delete items[id];write(id);gone=true}}if(gone)drawChat()}
 function beat(){if(!conn?.open)return;const t=items.timer,hist={};for(let i=0;i<62;i++){const d=new Date();d.setDate(d.getDate()-i);const k=ymd(d),a=studied(k),b=breaks(k);if(a||b)hist[k]=[a,b]}
 send({type:"stat",name:myName(),study:studied(today()),brk:breaks(today()),state:t?.s?"Studying":t?.b?"On break":"Not studying",hist});
@@ -283,40 +297,47 @@ const cells=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(x=>h("div",{classNam
 for(let i=1;i<=len;i++){const d=ymd(new Date(first.getFullYear(),first.getMonth(),i)),ms=+(d==today()?theirs()?.s:hist[d]?.[0])||0,hr=ms/36e5;sum+=ms;cells.push(h("div",{className:"day "+(hr>=8?"g":hr>=5?"y":ms?"r":"")},h("b",{textContent:i}),h("div",{textContent:ms?hm(ms):"–"})))}
 $("#pT").textContent=rv().name+" · "+first.toLocaleDateString("en-IN",{month:"long",year:"numeric"});$("#pCal").replaceChildren(...cells);$("#pSum").textContent="Month total: "+hm(sum)}
 function notify(t){try{if(Notification.permission=="granted")new Notification(t)}catch(e){}}
-function beep(){if(!ac)return;const o=ac.createOscillator();o.connect(ac.destination);o.frequency.value=880;o.start();o.stop(ac.currentTime+.5)}
-function ask(text,label,yes,no,kind=""){const d=$("#ring");if(d.open)d.close();d.dataset.kind=kind;$("#ringT").textContent=text;$("#yes").textContent=label;$("#yes").onclick=()=>{d.close();yes()};$("#no").onclick=()=>{d.close();no?.()};d.showModal()}
-function wire(c){c.on("open",()=>{if(c.peer==rv().id){conn=c;seen=Date.now();c.send({type:"hello",name:myName()});beat()}});c.on("data",m=>got(c,m));c.on("close",()=>{if(conn==c){conn=null;drawR()}})}
+var ringer,hisLive=true,was=false;
+function tone(f,at,len){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;g.gain.value=.15;o.frequency.value=f;o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)}
+function beep(){tone(880,0,.15);tone(1320,.18,.2)}
+const stopRing=()=>clearInterval(ringer);
+function ringTone(){stopRing();const play=()=>[0,.5].forEach(a=>{tone(440,a,.4);tone(480,a,.4)});play();ringer=setInterval(play,2500)}
+function ask(text,label,yes,no,kind=""){const d=$("#ring");if(d.open)d.close();d.dataset.kind=kind;$("#ringT").textContent=text;$("#yes").textContent=label;$("#yes").onclick=()=>{d.close();stopRing();yes()};$("#no").onclick=()=>{d.close();stopRing();no?.()};d.showModal()}
+function wire(c){c.on("open",()=>{if(c.peer==PID(rv().id)){conn=c;seen=Date.now();c.send({type:"hello",name:myName()});beat()}});c.on("data",m=>got(c,m));c.on("close",()=>{if(conn==c){conn=null;drawR()}})}
 function got(c,m){const r=rv(),name=String(m.name||"Rival").slice(0,30);
-if(c.peer!=r.id){if(m.type!="hello"||r.id)return;Object.assign(items.rival,{id:c.peer,name,last:null});saveR();conn=c;seen=Date.now();send({type:"hello",name:myName()});beat();notify(name+" joined your room");status(name+" joined");drawR();return}
+if(c.peer!=PID(r.id)){if(m.type!="hello"||r.id||!c.peer.startsWith("cglsd-"))return;Object.assign(items.rival,{id:c.peer.slice(6),name,last:null});saveR();conn=c;seen=Date.now();send({type:"hello",name:myName()});beat();notify(name+" joined your room");status(name+" joined");drawR();return}
+if(m.type=="bye"){seen=0;conn=null;c.close();endCall();if($("#ring").dataset.kind=="call")$("#ring").close();drawR();return}
 conn=c;seen=Date.now();
+if(m.type=="mic"){hisLive=!!m.on;ui();drawR()}
 if(m.type=="hello"){r.name=name;saveR()}
 if(m.type=="stat"){r.name=name;r.last={study:+m.study||0,brk:+m.brk||0,state:String(m.state),hist:m.hist||{},at:Date.now()};saveR();drawR()}
-if(m.type=="chat"){const id="chat-"+m.id;if(!items[id]){items[id]={k:"chat",t:String(m.t).slice(0,2000),at:+m.at,d0:Date.now(),mine:false};write(id,items[id]);if($("#chat").hidden)unread++;notify(r.name+" sent a message");drawChat();ui()}send({type:"ack",id:m.id})}
+if(m.type=="chat"){const id="chat-"+m.id;if(!items[id]){items[id]={k:"chat",t:String(m.t).slice(0,2000),at:+m.at,d0:Date.now(),mine:false};write(id,items[id]);if($("#chat").hidden)unread++;if(r.ntf!==false){const x=r.name+": "+items[id].t.slice(0,60);notify(x);status(x);setTimeout(()=>{if($("#st").textContent==x)status("")},5000)}if(r.snd!==false)beep();drawChat();ui()}send({type:"ack",id:m.id})}
 if(m.type=="ack"){const id="chat-"+m.id,v=items[id];if(v&&!v.sent){v.sent=true;v.d0=Date.now();write(id,v);drawChat()}}
 if(m.type=="yes"){clearTimeout(ringT);status("Connected")}
 if(m.type=="end"){endCall();if($("#ring").dataset.kind=="call")$("#ring").close()}}
-function pair(id,name){Object.assign(items.rival,{id,name:name||"Rival",last:null});saveR();conn?.close();conn=null;if(peer?.open)wire(peer.connect(id,{reliable:true}));drawR()}
+function pair(id,name){Object.assign(items.rival,{id,name:name||"Rival",last:null});saveR();conn?.close();conn=null;if(peer?.open)wire(peer.connect(PID(id),{reliable:true}));drawR()}
 const getMic=async()=>mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
-function startAudio(c){call=c;c.on("stream",v=>{au.srcObject=v;au.play().catch(()=>ask("Tap to hear "+rv().name,"Play",()=>au.play()))});c.on("close",()=>{if(call==c)endCall()});ui()}
-function endCall(tell){const c=call;call=null;clearTimeout(ringT);c?.close();mic?.getTracks().forEach(t=>t.stop());mic=null;live=false;au.srcObject=null;if(tell)send({type:"end"});status("");ui()}
-function incoming(c){const r=rv();if(c.peer!=r.id)return c.close();
+function startAudio(c){call=c;c.on("stream",v=>{au.srcObject=v;au.play().catch(()=>ask("Tap to hear "+rv().name,"Play",()=>au.play()))});c.on("close",()=>{if(call==c)endCall()});send({type:"mic",on:live});ui()}
+function endCall(tell){const c=call;call=null;clearTimeout(ringT);c?.close();mic?.getTracks().forEach(t=>t.stop());mic=null;live=false;au.srcObject=null;hisLive=true;stopRing();if(tell)send({type:"end"});status("");ui()}
+function incoming(c){const r=rv();if(c.peer!=PID(r.id))return c.close();
 if(call){if(r.me<r.id)return c.close();const old=call;call=null;clearTimeout(ringT);old.close();startAudio(c);c.answer(mic);status("Connected");return}
 const listen=()=>{ac=ac||new AudioContext();startAudio(c);c.answer(ac.createMediaStreamDestination().stream);send({type:"yes"});status("Listening to "+r.name)};
-if(r.auto)return listen();notify(r.name+" wants to talk");beep();
+if(r.auto)return listen();notify(r.name+" wants to talk");ringTone();
 ask(r.name+" wants to talk.","Accept",async()=>{try{await getMic()}catch(e){return listen()}live=true;startAudio(c);c.answer(mic);send({type:"yes"});status("Connected")},()=>send({type:"end"}),"call")}
-$("#talk").onclick=async()=>{if(call)return endCall(true);if(!online())return status("Your rival is offline.");try{await getMic()}catch(e){return status("Allow the microphone to talk.")}live=true;startAudio(peer.call(rv().id,mic));status("Calling "+rv().name+"…");ringT=setTimeout(()=>{endCall(true);status("No answer")},30000)};
-$("#micb").onclick=async()=>{if(!mic){try{await getMic();await call.peerConnection.getSenders()[0].replaceTrack(mic.getAudioTracks()[0]);live=true}catch(e){return status("Allow the microphone to talk.")}}else{live=!live;mic.getAudioTracks()[0].enabled=live}ui()};
-function connect(){peer=new Peer(rv().me);peer.on("open",()=>{if(rv().id)wire(peer.connect(rv().id,{reliable:true}))});peer.on("connection",wire);peer.on("call",incoming);peer.on("error",e=>{if(e.type=="unavailable-id")status("Keep the app open in one window only.")})}
+$("#talk").onclick=async()=>{if(call)return endCall(true);if(!online())return status("Your rival is offline.");try{await getMic()}catch(e){return status("Allow the microphone to talk.")}live=true;startAudio(peer.call(PID(rv().id),mic));status("Calling "+rv().name+"…");ringT=setTimeout(()=>{endCall(true);status("No answer")},30000)};
+$("#micb").onclick=async()=>{if(!mic){try{await getMic();await call.peerConnection.getSenders()[0].replaceTrack(mic.getAudioTracks()[0]);live=true}catch(e){return status("Allow the microphone to talk.")}}else{live=!live;mic.getAudioTracks()[0].enabled=live}send({type:"mic",on:live});ui()};
+function connect(){peer=new Peer(PID(rv().me));peer.on("open",()=>{if(rv().id)wire(peer.connect(PID(rv().id),{reliable:true}))});peer.on("connection",wire);peer.on("call",incoming);peer.on("error",e=>{if(e.type=="unavailable-id")status("Keep the app open in one window only.")})}
 function startRival(){if(!items.rival){items.rival={k:"rv",me:newId(),id:"",name:"Rival",auto:false};saveR()}
+if(!CODE.test(rv().me)){Object.assign(items.rival,{me:newId(),id:"",last:null});saveR()}
 expire();setInterval(expire,10000);drawR();
-const q=new URLSearchParams(location.search),code=q.get("rival")||"";viaLink=CODE.test(code)&&code!=rv().me;
+const q=new URLSearchParams(location.search),code=(q.get("rival")||"").toUpperCase();viaLink=CODE.test(code)&&code!=rv().me;
 if(viaLink&&(!rv().id||rv().id==code||confirm("Replace your current rival?")))pair(code,(q.get("n")||"Rival").slice(0,30));
 if(code)try{history.replaceState(null,"",location.pathname)}catch(e){}
 if(!items.me&&!rv().welcomed){$("#wRoomL").hidden=viaLink||!!rv().id;$("#wSkip").hidden=viaLink;$("#wJoin").textContent=viaLink?"Join room":rv().id?"Continue":"Join room";$("#wdlg").showModal()}
 if(!window.Peer)return status("Rival features need internet. Reload when online.");connect();
 setInterval(()=>{if(rv().id)drawR()},1000);
-setInterval(()=>{if(peer.destroyed)return connect();if(peer.disconnected)return peer.reconnect();const id=rv().id;if(peer.open&&id&&!online()&&(!conn?.open||Date.now()-seen>30000)){conn?.close();conn=null;wire(peer.connect(id,{reliable:true}))}beat()},8000)}
-function welcome(room){const name=$("#wName").value.trim();if(!name)return $("#wErr").textContent="Enter your name.";if(room){const v=$("#wRoom").value.trim();if(!CODE.test(v))return $("#wErr").textContent="Enter a valid room ID, or continue without one.";pair(v)}items.rival.welcomed=true;saveR();put("me",{k:"me",name,exam:items.me?.exam||"CGL Mains"});$("#wdlg").close();beat()}
+setInterval(()=>{if(peer.destroyed)return connect();if(peer.disconnected)return peer.reconnect();const id=rv().id;if(peer.open&&id&&!online()&&(!conn?.open||Date.now()-seen>30000)){conn?.close();conn=null;wire(peer.connect(PID(id),{reliable:true}))}beat()},8000)}
+function welcome(room){const name=$("#wName").value.trim();if(!name)return $("#wErr").textContent="Enter your name.";if(room){const v=$("#wRoom").value.trim().toUpperCase();if(!CODE.test(v))return $("#wErr").textContent="Enter a valid room ID, or continue without one.";pair(v)}items.rival.welcomed=true;saveR();put("me",{k:"me",name,exam:items.me?.exam||"CGL Mains"});$("#wdlg").close();beat()}
 $("#wJoin").onclick=()=>welcome(!$("#wRoomL").hidden);$("#wSkip").onclick=()=>welcome(false);
 document.addEventListener("pointerdown",()=>{ac=ac||new AudioContext();ac.resume()});
 const askNotify=()=>{if(window.Notification&&Notification.permission=="default")Notification.requestPermission()};
@@ -325,16 +346,18 @@ $("#myName").onchange=$("#examName").onchange=()=>{put("me",{k:"me",name:$("#myN
 const openRoom=()=>{askNotify();drawR();$("#rdlg").showModal()};$("#rvBtn").onclick=openRoom;
 $("#avR").onclick=()=>{if(!rv().id)return openRoom();pm=0;rivalMonth();$("#pdlg").showModal()};$("#pPrev").onclick=()=>{pm=-1;rivalMonth()};$("#pNext").onclick=()=>{pm=0;rivalMonth()};
 $("#invite").onclick=async e=>{const link=location.href.split(/[?#]/)[0]+"?rival="+rv().me+"&n="+encodeURIComponent(myName());try{await navigator.clipboard.writeText(link);e.target.textContent="Link copied"}catch(x){prompt("Copy this link",link)}};
-$("#codeBtn").onclick=()=>{const v=$("#codeIn").value.trim();if(CODE.test(v)&&v!=rv().me){pair(v);$("#codeIn").value=""}else $("#rstat").textContent="That room ID is not valid."};
+$("#codeBtn").onclick=()=>{const v=$("#codeIn").value.trim().toUpperCase();if(CODE.test(v)&&v!=rv().me){pair(v);$("#codeIn").value=""}else $("#rstat").textContent="That room ID is not valid."};
 $("#unpair").onclick=()=>{endCall(true);Object.assign(items.rival,{me:newId(),id:"",name:"Rival",last:null});saveR();conn=null;peer?.destroy();drawR()};
 $("#auto").onchange=e=>{rv().auto=e.target.checked;saveR()};
+addEventListener("pagehide",()=>send({type:"bye"}));$("#vol").oninput=e=>au.volume=e.target.value;$("#ring").oncancel=e=>e.preventDefault();
+$("#snd").onclick=()=>{rv().snd=rv().snd===false;saveR();drawChat()};$("#ntf").onclick=()=>{rv().ntf=rv().ntf===false;if(rv().ntf)askNotify();saveR();drawChat()};
 $("#chatBtn").onclick=()=>{askNotify();unread=0;$("#chat").hidden=!$("#chat").hidden;ui();drawChat()};$("#chatX").onclick=()=>$("#chat").hidden=true;
 const say1=()=>{const t=$("#chatIn").value.trim();if(!t)return;if(!rv().id){$("#chatIn").placeholder="Add a rival first";return}$("#chatIn").value="";const id="chat-"+uid();items[id]={k:"chat",t,at:Date.now(),mine:true,sent:false};write(id,items[id]);drawChat();beat()};
 $("#chatSend").onclick=say1;$("#chatIn").onkeydown=e=>{if(e.key=="Enter")say1()};
 function graph(n){let a=0,b=0;const d=[...Array(n)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-n+1+i);const k=ymd(x);return[x.getDate(),studied(k),breaks(k)]}),max=Math.max(36e5,...d.map(x=>Math.max(x[1],x[2])));
 $("#bars").replaceChildren(...d.map(([day,s,br])=>{a+=s;b+=br;const bar=v=>{const i=h("i",{title:hm(v)});i.style.height=v/max*100+"%";return i};return h("div",{className:"col",title:"Study "+hm(s)+", break "+hm(br)},h("div",{},bar(s),bar(br)),String(day))}));
 $("#gsum").textContent="Study "+hm(a)+" · Break "+hm(b)+" · Daily average "+hm(a/n)}
-$("#graphBtn").onclick=()=>{$("#gdlg").showModal();graph(7)};$("#g7").onclick=()=>graph(7);$("#g30").onclick=()=>graph(30);
+var gn=7;$("#g7").onclick=()=>graph(gn=7);$("#g30").onclick=()=>graph(gn=30);
 function route(t){tab=t;if(t!="study")last=t;document.querySelectorAll("[data-t]").forEach(b=>{const on=b.dataset.t==t;b.classList.toggle("on",on);$("#"+b.dataset.t).hidden=!on})}
 document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>route(b.dataset.t=="study"&&tab=="study"?last:b.dataset.t));route("today");render();setInterval(tick,1000);
 
@@ -345,6 +368,6 @@ h("a",{href:URL.createObjectURL(new Blob([JSON.stringify(out)],{type:"applicatio
 $("#restore").onchange=async e=>{try{for(const[id,v]of Object.entries(JSON.parse(await e.target.files[0].text()))){if(v.a?.startsWith("data:"))v.a=await(await fetch(v.a)).blob();put(id,v)}say("Backup restored.")}catch(x){say("That file could not be restored.")}e.target.value=""};
 const off=()=>ready("Saving does not work in this view. Open the file in Chrome.");
 try{const r=indexedDB.open("study-desk",1);r.onupgradeneeded=()=>r.result.createObjectStore("i");r.onerror=off;
-r.onsuccess=()=>{db=r.result;const o=db.transaction("i").objectStore("i"),k=o.getAllKeys(),v=o.getAll();v.onsuccess=()=>{k.result.forEach((id,n)=>items[id]=v.result[n]);ready();render();startRival()}};
+r.onsuccess=()=>{db=r.result;const o=db.transaction("i").objectStore("i"),k=o.getAllKeys(),v=o.getAll();v.onsuccess=()=>{k.result.forEach((id,n)=>items[id]=v.result[n]);ready();guard();render();startRival()}};
 navigator.storage?.persist?.()}catch(x){off()}
 </script></body></html>
