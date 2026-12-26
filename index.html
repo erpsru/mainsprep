@@ -501,7 +501,7 @@ const err=t=>$("#lErr").textContent=t;
 function boot(){if(!window.firebase||FIREBASE.apiKey=="PASTE"){say(window.firebase?"Paste your Firebase config to turn on login.":"Offline: changes will sync next time.");return begin()}
 firebase.initializeApp(FIREBASE);const auth=firebase.auth(),fs=firebase.firestore();fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 auth.onAuthStateChanged(u=>{if(!u){if(!dlg.open)dlg.showModal();return}const own=localStorage.getItem("owner");if(own&&own!=u.uid){err("This browser holds another account's data. Log in with that account.");auth.signOut();return}
-user=u;if(dlg.open)dlg.close();col=fs.collection("users").doc(u.uid).collection("items");listen()});
+user=u;if(dlg.open)dlg.close();col=fs.collection("users").doc(u.uid).collection("items");listen();setTimeout(begin,5000)});
 dlg.oncancel=e=>e.preventDefault();dlg.onclose=()=>{if(!auth.currentUser)dlg.showModal()};
 $("#lSw").onclick=()=>{reg=!reg;err("");$("#lH").textContent=reg?"Register Yourself":"Login";$("#lGo").textContent=reg?"Register":"Login";$("#lSw").textContent=reg?"Already registered? Login":"New here? Register"};
 $("#lGo").onclick=async()=>{const n=$("#lU").value.trim().toLowerCase(),p=$("#lP").value;if(!/^[a-z0-9_]{3,20}$/.test(n))return err("Username: 3 to 20 letters, numbers or _");if(p.length<6)return err("Password needs at least 6 characters.");err("Please wait…");
