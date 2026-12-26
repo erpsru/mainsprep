@@ -360,7 +360,7 @@ if(m.type=="chat"){const id="chat-"+m.id;if(!items[id]){items[id]={k:"chat",t:St
 if(m.type=="ack"){const id="chat-"+m.id,v=items[id];if(v&&!v.sent){v.sent=true;v.d0=Date.now();write(id,v);drawChat()}}
 if(m.type=="yes"){clearTimeout(ringT);status("Connected")}
 if(m.type=="end"){endCall();if($("#ring").dataset.kind=="call")$("#ring").close()}}
-function pair(id,name){Object.assign(items.rival,{id,name:name||"Rival",last:null,pic:""});saveR();conn?.close();conn=null;if(peer?.open)wire(peer.connect(PID(id),{reliable:true}));drawR()}
+function pair(id,name){const clean=(name||"").trim().slice(0,30);Object.assign(items.rival,{id,name:clean,last:null,pic:""});saveR();conn?.close();conn=null;seen=0;drawR();if(peer?.destroyed)connect();else if(peer?.open)wire(peer.connect(PID(id),{reliable:true}))}
 const getMic=async()=>mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
 function startAudio(c){call=c;c.on("stream",v=>{au.srcObject=v;au.play().catch(()=>ask("Tap to hear "+rv().name,"Play",()=>au.play()))});c.on("close",()=>{if(call==c)endCall()});send({type:"mic",on:live});ui()}
 function endCall(tell){const c=call;call=null;clearTimeout(ringT);c?.close();mic?.getTracks().forEach(t=>t.stop());mic=null;live=false;au.srcObject=null;hisLive=true;stopRing();if(tell)send({type:"end"});status("");ui()}
@@ -392,7 +392,7 @@ const openRoom=()=>{askNotify();drawR();$("#rdlg").showModal()};$("#rvBtn").oncl
 $("#avR").onclick=()=>{if(!rv().id)return openRoom();pm=0;rivalMonth();$("#pdlg").showModal()};$("#pPrev").onclick=()=>{pm=-1;rivalMonth()};$("#pNext").onclick=()=>{pm=0;rivalMonth()};
 $("#invite").onclick=async e=>{const link=location.href.split(/[?#]/)[0]+"?rival="+rv().me+"&n="+encodeURIComponent(myName());try{await navigator.clipboard.writeText(link);e.target.textContent="Link copied"}catch(x){prompt("Copy this link",link)}};
 $("#codeBtn").onclick=()=>{const v=$("#codeIn").value.trim().toUpperCase();if(CODE.test(v)&&v!=rv().me){pair(v);$("#codeIn").value=""}else $("#rstat").textContent="That room ID is not valid."};
-$("#unpair").onclick=()=>{endCall(true);Object.assign(items.rival,{me:newId(),id:"",name:"Rival",last:null,pic:""});saveR();conn=null;peer?.destroy();drawR()};
+$("#unpair").onclick=()=>{endCall(true);conn?.close();conn=null;seen=0;Object.assign(items.rival,{id:"",name:"",last:null,pic:""});saveR();drawR()};
 $("#auto").onchange=e=>{rv().auto=e.target.checked;saveR()};
 addEventListener("pagehide",()=>send({type:"bye"}));$("#vol").oninput=e=>au.volume=e.target.value;$("#ring").oncancel=e=>e.preventDefault();
 $("#snd").onclick=()=>{rv().snd=rv().snd===false;saveR();drawChat()};$("#ntf").onclick=()=>{rv().ntf=rv().ntf===false;if(rv().ntf)askNotify();saveR();drawChat()};
