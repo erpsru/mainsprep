@@ -346,8 +346,7 @@ function beep(){tone(659,0,.5);tone(988,.14,.8,.05)}
 const stopRing=()=>clearInterval(ringer);
 function ringTone(){stopRing();const play=()=>[523,659,784,988,784].forEach((f,i)=>tone(f,i*.22,.9));play();ringer=setInterval(play,3200)}
 function ask(text,label,yes,no,kind=""){const d=$("#ring");if(d.open)d.close();d.dataset.kind=kind;$("#ringT").textContent=text;$("#yes").textContent=label;$("#yes").onclick=()=>{d.close();stopRing();yes()};$("#no").onclick=()=>{d.close();stopRing();no?.()};d.showModal()}
-function wire(c){c.on("open",()=>{if(c.peer==PID(rv().id)){conn=c;seen=Date.now();c.send({type:"hello",name:myName()});sendPic();beat();drawR()}});c.on("data",m=>got(c,m));c.on("close",()=>{if(conn==c){conn=null;drawR()}})}
-```[cite: 1]
+function wire(c){c.on("open",()=>{if(c.peer==PID(rv().id)){conn=c;seen=Date.now();c.send({type:"hello",name:myName()});sendPic();beat();drawR()}});
 function got(c,m){const r=rv(),name=String(m.name||"Rival").slice(0,30);
 if(c.peer!=PID(r.id)){if(m.type!="hello"||r.id||!c.peer.startsWith("cglsd-"))return;Object.assign(items.rival,{id:c.peer.slice(6),name,last:null});saveR();conn=c;seen=Date.now();send({type:"hello",name:myName()});sendPic();beat();notify(name+" joined your room");status((name=="Me"?"Your rival":name)+" joined");drawR();return}
 if(m.type=="bye"){seen=0;conn=null;c.close();endCall();if($("#ring").dataset.kind=="call")$("#ring").close();drawR();return}
