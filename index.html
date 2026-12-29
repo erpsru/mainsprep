@@ -193,7 +193,7 @@ let items={},db=null,sel=0,kind="doc",pasted=null,drawn=false;
 const h=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
 const say=t=>{$("#msg").textContent=t};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const SHIFT=3.5*36e5,dayAt=(t=Date.now())=>ymd(new Date(t-SHIFT)),today=()=>dayAt();
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 function write(id,data){if(!db)return;const t=db.transaction("i","readwrite"),o=t.objectStore("i");data?o.put(data,id):o.delete(id);t.onabort=()=>say("Could not save. Browser storage may be full.")}
 function put(id,data){items[id]=data;write(id,data);render()}
 function del(id){delete items[id];write(id);render()}
@@ -288,13 +288,12 @@ const IC={np:["New page","M12 5v14M5 12h14"],type:["Type","M5 7V4h14v3M12 4v16M9
 for(const[k,[n,d]]of Object.entries(IC)){const b=$(k=="close"?"#bar [data-close]":["type","draw","erase"].includes(k)?`[data-m="${k}"]`:"#"+k);b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;b.title=n;b.ariaLabel=n}
 let month=0,pick="";
 const two=n=>String(Math.floor(n)).padStart(2,"0"),ymd=d=>d.getFullYear()+"-"+two(d.getMonth()+1)+"-"+two(d.getDate());
-const nextReset=t=>{const d=new Date(t-SHIFT);d.setHours(24,0,0,0);return d.getTime()+SHIFT};
-function split(a,b){const o={};while(a<b){const e=Math.min(b,nextReset(a));o[dayAt(a)]=e-a;a=e}return o}
+function split(a,b){const o={};while(a<b){const e=Math.min(b,new Date(a).setHours(24,0,0,0));o[ymd(new Date(a))]=e-a;a=e}return o}
 const studied=d=>(items["study-"+d]?.ms||0)+(items.timer?.s?split(items.timer.s,Date.now())[d]||0:0);
 const hm=ms=>{const m=Math.floor(ms/6e4);return Math.floor(m/60)+"h "+two(m%60)+"m"};
 const hms=t=>two(t/36e5)+":"+two(t/6e4%60)+":"+two(t/1e3%60);
-const brkNow=(t=Date.now())=>{const b=items.timer?.b;return b?Math.min(t,nextReset(b))-b:0};
-const breaks=d=>(items["study-"+d]?.br||0)+(items.timer?.b&&dayAt(items.timer.b)==d?brkNow():0);
+const brkNow=(t=Date.now())=>{const b=items.timer?.b;return b?Math.min(t,new Date(b).setHours(24,0,0,0))-b:0};
+const breaks=d=>(items["study-"+d]?.br||0)+(items.timer?.b&&ymd(new Date(items.timer.b))==d?brkNow():0);
 function clock(){const{s,b}=items.timer||{},on=!!b&&ymd(new Date(b))==today();$("#sw").textContent=hms(studied(today()));
 $("#br").textContent=(on?"On break now: "+hms(brkNow())+" · ":"")+"Total break today: "+hms(breaks(today()));
 $("#go").textContent=s?"Take a Break":on?"Resume":"Start Studying"}
