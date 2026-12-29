@@ -346,7 +346,7 @@ function beep(){tone(659,0,.5);tone(988,.14,.8,.05)}
 const stopRing=()=>clearInterval(ringer);
 function ringTone(){stopRing();const play=()=>[523,659,784,988,784].forEach((f,i)=>tone(f,i*.22,.9));play();ringer=setInterval(play,3200)}
 function ask(text,label,yes,no,kind=""){const d=$("#ring");if(d.open)d.close();d.dataset.kind=kind;$("#ringT").textContent=text;$("#yes").textContent=label;$("#yes").onclick=()=>{d.close();stopRing();yes()};$("#no").onclick=()=>{d.close();stopRing();no?.()};d.showModal()}
-function wire(c){c.on("open",()=>{if(c.peer==PID(rv().id)){conn=c;seen=Date.now();c.send({type:"hello",name:myName()});sendPic();beat();drawR()}});
+function wire(c){c.on("open",()=>{if(c.peer==PID(rv().id)){conn=c;seen=Date.now();c.send({type:"hello",name:myName()});sendPic();beat()}});c.on("data",m=>got(c,m));c.on("close",()=>{if(conn==c){conn=null;drawR()}})}
 function got(c,m){const r=rv(),name=String(m.name||"Rival").slice(0,30);
 if(c.peer!=PID(r.id)){if(m.type!="hello"||r.id||!c.peer.startsWith("cglsd-"))return;Object.assign(items.rival,{id:c.peer.slice(6),name,last:null});saveR();conn=c;seen=Date.now();send({type:"hello",name:myName()});sendPic();beat();notify(name+" joined your room");status((name=="Me"?"Your rival":name)+" joined");drawR();return}
 if(m.type=="bye"){seen=0;conn=null;c.close();endCall();if($("#ring").dataset.kind=="call")$("#ring").close();drawR();return}
@@ -354,7 +354,7 @@ conn=c;seen=Date.now();
 if(m.type=="mic"){hisLive=!!m.on;ui();drawR()}
 if(m.type=="theme"&&THEMES.includes(m.v)&&m.at>(items.theme?.at||0))put("theme",{k:"theme",v:m.v,at:+m.at});
 if(m.type=="pic"){const v=String(m.pic);r.pic=v.startsWith("data:image/jpeg;base64,")&&v.length<9e4?v:"";saveR();drawR()}
-if(m.type=="hello"){if(m.name)r.name=name;saveR();drawR()}
+if(m.type=="hello"){r.name=name;saveR()}
 if(m.type=="stat"){r.name=name;r.last={study:+m.study||0,brk:+m.brk||0,state:String(m.state),hist:m.hist||{},at:Date.now()};saveR();drawR()}
 if(m.type=="chat"){const id="chat-"+m.id;if(!items[id]){items[id]={k:"chat",t:String(m.t).slice(0,2000),img:/^data:image\/jpeg;base64,/.test(m.img)&&m.img.length<9e5?m.img:"",at:+m.at,d0:Date.now(),mine:false};write(id,items[id]);if($("#chat").hidden)unread++;if(r.ntf!==false){const x=r.name+": "+(items[id].t||"Photo").slice(0,60);notify(x);status(x);setTimeout(()=>{if($("#st").textContent==x)status("")},5000)}if(r.snd!==false)beep();drawChat();ui()}send({type:"ack",id:m.id})}
 if(m.type=="ack"){const id="chat-"+m.id,v=items[id];if(v&&!v.sent){v.sent=true;v.d0=Date.now();write(id,v);drawChat()}}
@@ -376,7 +376,7 @@ function startRival(){if(!items.rival){items.rival={k:"rv",me:newId(),id:"",name
 if(!CODE.test(rv().me)){Object.assign(items.rival,{me:newId(),id:"",last:null});saveR()}
 expire();setInterval(expire,10000);drawR();
 const q=new URLSearchParams(location.search),code=(q.get("rival")||"").toUpperCase();viaLink=CODE.test(code)&&code!=rv().me;
-if(viaLink&&(!rv().id||rv().id==code||confirm("Replace your current rival?"))){const ln=(q.get("n")||"").trim().slice(0,30);pair(code,ln||"Rival")}
+if(viaLink&&(!rv().id||rv().id==code||confirm("Replace your current rival?")))pair(code,(q.get("n")||"Rival").slice(0,30));
 if(code)try{history.replaceState(null,"",location.pathname)}catch(e){}
 if(!items.me&&!rv().welcomed){$("#wRoomL").hidden=viaLink||!!rv().id;$("#wSkip").hidden=viaLink;$("#wJoin").textContent=viaLink?"Join Room":rv().id?"Continue":"Join Room";$("#wdlg").showModal()}
 if(!window.Peer)return status("Rival features need internet. Reload when online.");connect();
