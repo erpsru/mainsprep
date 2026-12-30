@@ -332,7 +332,7 @@ const vs=$(".vs");vs.classList.toggle("solo",!r.id);$("#rsw").parentNode.classLi
 $("#mycode").value=r.me||"";$("#auto").checked=!!r.auto;$("#chatN").textContent=name+(on?" · online":" · offline");$("#rstat").textContent=r.id?name+(on?" is online.":" is offline."):"Send the invite link to your rival."}
 function drawChat(){$("#snd").textContent=rv().snd===false?"Sound Off":"Sound On";$("#ntf").textContent=rv().ntf===false?"Alerts Off":"Alerts On";const m=list("chat").sort((a,b)=>a[1].at-b[1].at);$("#msgs").replaceChildren(...m.map(([,v])=>h("div",{className:"m"+(v.mine?" me":"")},v.img?h("img",{className:"thumb",src:v.img,alt:"Photo",onclick(){$("#big").src=v.img;$("#view").showModal()}}):v.t,h("small",{textContent:clockTime(v.at)+(v.mine&&!v.sent?" · waiting":"")}))));$("#msgs").scrollTop=1e9}
 function expire(){let gone=false;for(const[id,v]of list("chat")){const d=v.d0||(!v.mine||v.sent?v.at:0);if(d&&Date.now()-d>36e5){delete items[id];write(id);gone=true}}if(gone)drawChat()}
-function beat(){if(!conn?.open)return;const t=items.timer,hist={};for(let i=0;i<62;i++){const d=new Date();d.setDate(d.getDate()-i);const k=ymd(d),a=studied(k),b=breaks(k);if(a||b)hist[k]=[a,b]}
+function beat(){if(!conn?.open)return;send({type:"ping"});const t=items.timer,hist={};for(let i=0;i<62;i++){const d=new Date();d.setDate(d.getDate()-i);const k=ymd(d),a=studied(k),b=breaks(k);if(a||b)hist[k]=[a,b]}
 send({type:"stat",name:myName(),study:studied(today()),brk:breaks(today()),state:t?.s?"Studying":t?.b?"On break":"Not studying",hist});
 for(const[id,v]of list("chat").reverse())if(v.mine&&!v.sent&&(!v.img||Date.now()-(tried[id]||0)>3e4)){tried[id]=Date.now();send({type:"chat",id:id.slice(5),t:v.t,img:v.img,at:v.at})}}
 function rivalMonth(){const n=new Date(),first=new Date(n.getFullYear(),n.getMonth()+pm,1),len=new Date(first.getFullYear(),first.getMonth()+1,0).getDate(),hist=rv().last?.hist||{};let sum=0;
@@ -346,11 +346,13 @@ function beep(){tone(659,0,.5);tone(988,.14,.8,.05)}
 const stopRing=()=>clearInterval(ringer);
 function ringTone(){stopRing();const play=()=>[523,659,784,988,784].forEach((f,i)=>tone(f,i*.22,.9));play();ringer=setInterval(play,3200)}
 function ask(text,label,yes,no,kind=""){const d=$("#ring");if(d.open)d.close();d.dataset.kind=kind;$("#ringT").textContent=text;$("#yes").textContent=label;$("#yes").onclick=()=>{d.close();stopRing();yes()};$("#no").onclick=()=>{d.close();stopRing();no?.()};d.showModal()}
-function wire(c){c.on("open",()=>{if(c.peer==PID(rv().id)){conn=c;seen=Date.now();c.send({type:"hello",name:myName()});sendPic();beat();drawR()}});c.on("data",m=>got(c,m));c.on("close",()=>{if(conn==c){conn=null;drawR()}})}
+function wire(c){const drop=()=>{if(conn===c){conn=null;seen=0;drawR()}};c.on("open",()=>{if(c.peer!=PID(rv().id)){try{c.close()}catch(e){}return}if(conn&&conn!==c)try{conn.close()}catch(e){}conn=c;seen=Date.now();c.send({type:"hello",name:myName()});sendPic();beat();drawR()});c.on("data",m=>got(c,m));c.on("close",drop);c.on("error",drop)}
 function got(c,m){const r=rv(),name=String(m.name||"Rival").slice(0,30);
 if(c.peer!=PID(r.id)){if(m.type!="hello"||r.id||!c.peer.startsWith("cglsd-"))return;Object.assign(items.rival,{id:c.peer.slice(6),name,last:null});saveR();conn=c;seen=Date.now();send({type:"hello",name:myName()});sendPic();beat();notify(name+" joined your room");status((name=="Me"?"Your rival":name)+" joined");drawR();return}
 if(m.type=="bye"){seen=0;conn=null;c.close();endCall();if($("#ring").dataset.kind=="call")$("#ring").close();drawR();return}
 conn=c;seen=Date.now();
+if(m.type=="ping"){send({type:"pong"});drawR();return}
+if(m.type=="pong"){drawR();return}
 if(m.type=="mic"){hisLive=!!m.on;ui();drawR()}
 if(m.type=="theme"&&THEMES.includes(m.v)&&m.at>(items.theme?.at||0))put("theme",{k:"theme",v:m.v,at:+m.at});
 if(m.type=="pic"){const v=String(m.pic);r.pic=v.startsWith("data:image/jpeg;base64,")&&v.length<9e4?v:"";saveR();drawR()}
@@ -371,7 +373,7 @@ if(r.auto)return listen();notify(r.name+" wants to talk");ringTone();
 ask(r.name+" wants to talk.","Accept",async()=>{try{await getMic()}catch(e){return listen()}live=true;startAudio(c);c.answer(mic);send({type:"yes"});status("Connected")},()=>send({type:"end"}),"call")}
 $("#talk").onclick=async()=>{if(call)return endCall(true);if(!online())return status("Your rival is offline.");if(!peer||peer.destroyed)return status("Reconnecting…");try{await getMic()}catch(e){return status("Allow the microphone to talk.")}live=true;const c=peer.call(PID(rv().id),mic);if(!c){live=false;ui();return status("Could not place call.")}startAudio(c);status("Calling "+rv().name+"…");ringT=setTimeout(()=>{endCall(true);status("No answer")},30000)};
 $("#micb").onclick=async()=>{if(!mic){try{await getMic();await call.peerConnection.getSenders()[0].replaceTrack(mic.getAudioTracks()[0]);live=true}catch(e){return status("Allow the microphone to talk.")}}else{live=!live;mic.getAudioTracks()[0].enabled=live}send({type:"mic",on:live});ui()};
-function connect(){peer=new Peer(PID(rv().me),{config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"turn:openrelay.metered.ca:80",username:"openrelayproject",credential:"openrelayproject"},{urls:"turn:openrelay.metered.ca:443",username:"openrelayproject",credential:"openrelayproject"},{urls:"turn:openrelay.metered.ca:443?transport=tcp",username:"openrelayproject",credential:"openrelayproject"}]}});peer.on("open",()=>{if(rv().id)wire(peer.connect(PID(rv().id),{reliable:true}))});peer.on("connection",wire);peer.on("call",incoming);peer.on("error",e=>{status("Peer error: "+e.type);if(e.type=="unavailable-id")status("Keep the app open in one window only.")})}
+function connect(){if(peer&&!peer.destroyed)try{peer.destroy()}catch(e){}peer=new Peer(PID(rv().me),{config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"turn:openrelay.metered.ca:80",username:"openrelayproject",credential:"openrelayproject"},{urls:"turn:openrelay.metered.ca:443",username:"openrelayproject",credential:"openrelayproject"},{urls:"turn:openrelay.metered.ca:443?transport=tcp",username:"openrelayproject",credential:"openrelayproject"}]}});peer.on("open",()=>{if(rv().id)wire(peer.connect(PID(rv().id),{reliable:true}))});peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){connect()}});peer.on("connection",wire);peer.on("call",incoming);peer.on("error",e=>{status("Peer error: "+e.type);if(e.type=="unavailable-id")status("Keep the app open in one window only.")})}
 function startRival(){if(!items.rival){items.rival={k:"rv",me:newId(),id:"",name:"Rival",auto:false};saveR()}
 if(!CODE.test(rv().me)){Object.assign(items.rival,{me:newId(),id:"",last:null});saveR()}
 expire();setInterval(expire,10000);drawR();
@@ -381,7 +383,7 @@ if(code)try{history.replaceState(null,"",location.pathname)}catch(e){}
 if(!items.me&&!rv().welcomed){$("#wRoomL").hidden=viaLink||!!rv().id;$("#wSkip").hidden=viaLink;$("#wJoin").textContent=viaLink?"Join Room":rv().id?"Continue":"Join Room";$("#wdlg").showModal()}
 if(!window.Peer)return status("Rival features need internet. Reload when online.");connect();
 setInterval(()=>{if(rv().id)drawR()},1000);
-setInterval(()=>{if(peer.destroyed)return connect();if(peer.disconnected)return peer.reconnect();const id=rv().id;if(peer.open&&id&&!online()&&(!conn?.open||Date.now()-seen>30000)){conn?.close();conn=null;wire(peer.connect(PID(id),{reliable:true}))}beat()},8000)}
+setInterval(()=>{const id=rv().id;if(!peer||peer.destroyed)return connect();if(id&&(!peer.open||peer.disconnected)){try{peer.reconnect()}catch(e){connect()}return}if(peer.open&&id&&(!conn||!conn.open||Date.now()-seen>20000)){try{conn?.close()}catch(e){}conn=null;seen=0;wire(peer.connect(PID(id),{reliable:true}))}beat()},8000)}
 function welcome(room){const name=$("#wName").value.trim();if(!name)return $("#wErr").textContent="Enter your name.";if(room){const v=$("#wRoom").value.trim().toUpperCase();if(!CODE.test(v))return $("#wErr").textContent="Enter a valid room ID, or continue without one.";pair(v)}items.rival.welcomed=true;saveR();put("me",{...items.me,k:"me",name,exam:items.me?.exam||"CGL Mains"});$("#wdlg").close();beat()}
 $("#wJoin").onclick=()=>welcome(!$("#wRoomL").hidden);$("#wSkip").onclick=()=>welcome(false);
 document.addEventListener("pointerdown",()=>{ac=ac||new AudioContext();ac.resume()});
