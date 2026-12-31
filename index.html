@@ -761,4 +761,31 @@ c.on("open",()=>{links[k]=c});friendWire(c)}
 })();
 </script>
 <!-- PAIRING FIX + FRIENDS END -->
+  <!-- CONNECTION CHECK: temporary. Paste just above </body>, after all other blocks -->
+<script>
+(()=>{
+const out=h("pre",{style:"white-space:pre-wrap;font-size:13px"});
+const b=h("button",{className:"pri",textContent:"Check connection",async onclick(){
+b.disabled=true;out.textContent="";const log=t=>out.textContent+=t+"\n";
+try{
+log("New pairing block: "+($("#frBtn")?"loaded":"NOT loaded"));
+log("Your Room ID: "+rv().me+"\nSaved rival ID: "+(rv().id||"NONE"));
+log("Connection server: "+(peer?.open?"connected":"NOT connected"));
+const turn=(peer?.options?.config?.iceServers||[]).filter(s=>String(s.urls).includes("turn:"));
+log("Relay address: "+(turn.map(s=>[].concat(s.urls)[0]).join(", ")||"NONE"));
+if(turn.length){const pc=new RTCPeerConnection({iceServers:turn,iceTransportPolicy:"relay"});let ok=false,code="";
+pc.onicecandidate=e=>{if(e.candidate?.candidate.includes("relay"))ok=true};pc.onicecandidateerror=e=>code=e.errorCode;
+pc.createDataChannel("t");await pc.setLocalDescription(await pc.createOffer());
+await new Promise(r=>setTimeout(r,8000));pc.close();log("Relay test: "+(ok?"WORKS":"FAILED"+(code?" (error "+code+")":"")))}
+if(rv().id&&peer?.open){log("Calling rival, wait 15 seconds…");let missing=false;
+const onErr=e=>{if(e.type=="peer-unavailable")missing=true};peer.on("error",onErr);
+const c=peer.connect(PID(rv().id),{reliable:true});let opened=false;c.on("open",()=>opened=true);
+await new Promise(r=>setTimeout(r,15000));peer.off("error",onErr);
+log("Result: "+(opened?"REACHED him":missing?"his ID is not on the server (app closed, or wrong ID)":"found him, but no link ("+(c.peerConnection?.iceConnectionState||"no reply")+")"));
+if(opened)setTimeout(()=>c.close(),500)}
+}catch(e){log("Check error: "+e.message)}
+b.disabled=false}});
+$("#rdlg").append(b,out);
+})();
+</script>
 </body></html>
