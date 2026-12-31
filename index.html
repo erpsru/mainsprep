@@ -689,4 +689,76 @@ render();check();
 })();
 </script>
 <!-- LANTERNS THEME END -->
+  <!-- PAIRING FIX + FRIENDS START: paste just above </body>, after all your other blocks -->
+<script>
+(()=>{
+/* ---------- pairing fixes ---------- */
+/* hear a new rival before deciding, and never cut the other side's new connection */
+wire=c=>{if(!c)return;if(c.metadata?.fr)return friendWire(c);
+const drop=()=>{if(conn===c){conn=null;seen=0;drawR()}};
+c.on("open",()=>{if(c.peer==PID(rv().id)){conn=c;seen=Date.now();c.send({type:"hello",name:myName()});sendPic();beat();drawR()}
+else setTimeout(()=>{if(c.peer!=PID(rv().id))c.close()},5000)});
+c.on("data",m=>got(c,m));c.on("close",drop);c.on("error",drop)};
+
+/* a removed rival must not join again by itself */
+const _got=got;got=(c,m)=>{const r=rv();if(m.type=="hello"&&!r.id&&r.no&&c.peer==PID(r.no))return;_got(c,m)};
+const _pair=pair;pair=(id,name)=>{if(items.rival)delete items.rival.no;_pair(id,name)};
+const _remove=$("#unpair").onclick;$("#unpair").onclick=()=>{const old=rv().id;_remove();items.rival.no=old;saveR()};
+
+/* offline people are normal, not an error */
+function hook(){if(!peer)return;peer.off("connection");peer.on("connection",c=>wire(c));peer.off("error");
+peer.on("error",e=>{if(e.type=="peer-unavailable")return;status(e.type=="unavailable-id"?"Keep the app open in one window only.":"Peer error: "+e.type)})}
+const _connect=connect;connect=()=>{_connect();hook()};
+hook();
+
+/* ---------- friends ---------- */
+const links={},heard={},dialed={},pending={},refused=new Set();let invited="";
+const list_=()=>(items.friends=items.friends||{k:"fr",list:{}}).list;
+const keepF=()=>write("friends",items.friends);
+const isOn=k=>!!links[k]?.open&&Date.now()-(heard[k]||0)<20000;
+const tell=(k,m)=>{const c=links[k];if(c?.open)c.send({...m,name:myName()})};
+const fight=(k,name)=>{endCall(true);if(rv().id!=k)send({type:"bye"});pair(k,name);dlg.close();route("study")};
+
+function friendWire(c){const k=c.peer.slice(6);
+const drop=()=>{if(links[k]===c){delete links[k];delete heard[k];draw()}};
+c.on("open",()=>{if(k in list_())c.send({type:"fping",name:myName()})});
+c.on("data",m=>{if(!items.rival||!CODE.test(k))return;const name=String(m.name||k).slice(0,30),f=list_();
+if(!(k in f)){if(m.type=="fping"&&!refused.has(k)&&!$("#ring").open)ask(name+" wants to add you as a friend.","Accept",()=>{f[k]=name;keepF();links[k]=c;draw()},()=>refused.add(k),"friend");return}
+links[k]=c;heard[k]=Date.now();if(f[k]!=name){f[k]=name;keepF()}
+if(m.type=="inv"&&!$("#ring").open){notify(name+" invites you to fight");ask(name+" invites you to fight.","Accept",()=>{tell(k,{type:"ok"});fight(k,name)},()=>tell(k,{type:"nope"}),"inv")}
+if(m.type=="ok"&&invited==k){invited="";status(name+" accepted");fight(k,name)}
+if(m.type=="nope"&&invited==k){invited="";status(name+" declined.")}
+draw()});
+c.on("close",drop);c.on("error",drop)}
+
+const btn=h("button",{id:"frBtn"});$("#rvBtn").before(btn);
+const dlg=h("dialog",{id:"fdlg"});
+dlg.innerHTML='<div class="row"><h2 class="grow">Friends</h2><button id="fclose">Close</button></div><p class="mute" id="fme"></p><div class="row"><input id="fcode" class="grow" maxlength="4" placeholder="Friend’s Room ID" aria-label="Friend’s Room ID"><button class="pri" id="fadd">Add friend</button></div><div id="flist"></div>';
+document.body.append(dlg);
+
+function draw(){if(!items.rival)return;const f=list_(),ids=Object.keys(f),n=ids.filter(isOn).length;
+const label=ic("users")+"Friends"+(n?" ("+n+")":"");if(btn.innerHTML!=label)btn.innerHTML=label;
+if(!dlg.open)return;$("#fme").textContent="Your Room ID: "+rv().me;
+$("#flist").replaceChildren(...ids.map(k=>{const on=isOn(k),mine=rv().id==k;
+return h("div",{className:"row"},h("span",{className:"grow",textContent:(on?"🟢 ":"⚪ ")+(f[k]||k)+(on?" · online":" · offline")}),
+h("button",{className:"pri",textContent:mine?"Your rival":"Invite",disabled:!on||mine,onclick(){invited=k;tell(k,{type:"inv"});status("Invite sent to "+(f[k]||k))}}),
+h("button",{textContent:"×",title:"Remove friend",ariaLabel:"Remove friend",onclick(){delete f[k];refused.add(k);links[k]?.close();delete links[k];keepF();draw()}}))}));
+if(!ids.length)$("#flist").append(h("p",{className:"mute",textContent:"Add a friend with their Room ID. They get a request to accept."}))}
+
+btn.onclick=()=>{if(!items.rival)return;askNotify();dlg.showModal();draw()};
+$("#fclose").onclick=()=>dlg.close();
+$("#fadd").onclick=()=>{const v=$("#fcode").value.trim().toUpperCase();
+if(!CODE.test(v)||v==rv().me)return status("That Room ID is not valid.");
+const f=list_();f[v]=f[v]||"";refused.delete(v);keepF();$("#fcode").value="";draw()};
+
+setInterval(()=>{if(!items.rival||!peer?.open)return;
+for(const k in list_()){if(isOn(k))tell(k,{type:"fping"});
+else if(Date.now()-(dialed[k]||0)>12000){dialed[k]=Date.now();links[k]?.close();pending[k]?.close();friendWire2(k)}
+else tell(k,{type:"fping"})}
+draw()},5000);
+function friendWire2(k){const c=peer.connect(PID(k),{reliable:true,metadata:{fr:1}});if(!c)return;pending[k]=c;
+c.on("open",()=>{links[k]=c});friendWire(c)}
+})();
+</script>
+<!-- PAIRING FIX + FRIENDS END -->
 </body></html>
